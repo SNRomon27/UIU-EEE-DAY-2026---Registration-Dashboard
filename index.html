@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>UIU EEE Day 2026 · Live Registration Dashboard</title>
+  <meta name="description" content="Live registration statistics for UIU EEE Day 2026 (26 December 2026): total registrations, trimester-wise turnout and competition-wise sign-ups.">
+  <meta name="theme-color" content="#070d1a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="UIU EEE Day 2026 · Live Registration Dashboard">
+  <meta property="og:description" content="Countdown, total registrations and competition-wise sign-ups, updated live.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-state="loading">
+  <a class="skip" href="#main">Skip to the dashboard</a>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="./" aria-label="UIU EEE Day 2026 dashboard home">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/><path d="M18 5 9.5 18H15l-1.5 9L22.5 14H17z" fill="var(--accent)"/></svg>
+        <span class="brand__text">UIU <b>EEE Day</b> 2026</span>
+      </a>
+      <div class="pill" id="status" data-state="loading" role="status">
+        <span class="pill__dot" aria-hidden="true"></span>
+        <span id="status-text">Connecting…</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="banner" id="demo-banner" hidden>
+    <div class="wrap">
+      <strong>Preview data.</strong>
+      This dashboard is not connected to the registration sheets yet, so the numbers below are samples, not real registrations.
+    </div>
+  </div>
+  <div class="banner banner--error" id="error-banner" hidden>
+    <div class="wrap">
+      <strong>Can’t load the latest numbers.</strong>
+      <span id="error-text">Retrying automatically…</span>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- 1 · EVENT OVERVIEW -->
+    <section class="wrap hero" aria-labelledby="event-title">
+      <figure class="poster">
+        <a class="poster__frame" id="poster-link" href="assets/poster-placeholder.svg" target="_blank" rel="noopener" aria-label="Open the event poster in full size">
+          <img id="poster" alt="Official poster of UIU EEE Day 2026" width="800" height="1131" decoding="async" fetchpriority="high">
+        </a>
+        <noscript><img src="assets/poster-placeholder.svg" alt="UIU EEE Day 2026" width="800" height="1131"></noscript>
+      </figure>
+
+      <div class="hero__body">
+        <p class="eyebrow">United International University · Electrical &amp; Electronic Engineering</p>
+        <h1 id="event-title">EEE Day <span class="h1__year">2026</span></h1>
+
+        <p class="date">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <time id="event-date" datetime="2026-12-26">26 December 2026</time>
+          <span class="date__dow" id="event-dow"></span>
+        </p>
+
+        <div class="countdown" id="countdown" role="timer" aria-label="Time remaining until EEE Day 2026">
+          <div class="cd"><b id="cd-days">--</b><span>Days</span></div>
+          <div class="cd"><b id="cd-hours">--</b><span>Hours</span></div>
+          <div class="cd"><b id="cd-mins">--</b><span>Minutes</span></div>
+          <div class="cd"><b id="cd-secs">--</b><span>Seconds</span></div>
+        </div>
+        <p class="countdown__msg" id="countdown-msg" hidden></p>
+
+        <div class="total card">
+          <div class="total__main">
+            <p class="label">Total registrations</p>
+            <p class="total__row">
+              <span class="total__num" id="total" data-value="">–</span>
+              <span class="total__new" id="total-new" hidden></span>
+            </p>
+            <p class="total__sub" id="total-sub">Teams and individual entries combined</p>
+          </div>
+          <dl class="total__aside">
+            <div id="stat-students-wrap"><dt>Students</dt><dd id="stat-students">–</dd></div>
+            <div><dt>Competitions</dt><dd id="stat-comps">–</dd></div>
+          </dl>
+          <span class="sr-only" id="total-sr" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · TRIMESTER-WISE -->
+    <section class="wrap section" id="trimesters" aria-labelledby="tri-title">
+      <div class="section__head">
+        <div>
+          <p class="eyebrow"><span class="idx">01</span> Who is registering</p>
+          <h2 id="tri-title">Registrations by trimester</h2>
+          <p class="section__sub" id="tri-sub">Students registered, 1st to 12th trimester</p>
+        </div>
+        <div class="seg" role="group" aria-label="Choose chart or table view">
+          <button type="button" id="tri-btn-chart" aria-pressed="true">Chart</button>
+          <button type="button" id="tri-btn-table" aria-pressed="false">Table</button>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="tri-wrap" id="tri-chart">
+          <div class="tri__grid" aria-hidden="true"></div>
+          <ol class="tri" id="tri" role="list"></ol>
+        </div>
+        <div class="tri-table" id="tri-table" hidden>
+          <table>
+            <caption class="sr-only">Students registered per trimester</caption>
+            <thead><tr><th scope="col">Trimester</th><th scope="col" class="num">Students</th><th scope="col" class="num">Share</th></tr></thead>
+            <tbody id="tri-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · COMPETITION-WISE -->
+    <section class="wrap section" id="competitions" aria-labelledby="comp-title">
+      <div class="section__head">
+        <div>
+          <p class="eyebrow"><span class="idx">02</span> What they’re entering</p>
+          <h2 id="comp-title">Registrations by competition</h2>
+          <p class="section__sub">Teams or individual participants, as each competition requires</p>
+        </div>
+      </div>
+      <ul class="comps" id="comps" role="list"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <p>Numbers update automatically about every <span id="refresh-s">30</span> seconds while this page is open.</p>
+      <p>Only registration totals are published here — no names, IDs or contact details.</p>
+    </div>
+  </footer>
+
+  <div class="tip" id="tip" role="presentation" aria-hidden="true"></div>
+
+  <noscript><p class="noscript">This dashboard needs JavaScript to show live numbers.</p></noscript>
+
+  <script src="js/config.js"></script>
+  <script src="js/demo-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

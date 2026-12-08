@@ -1,0 +1,113 @@
+# Setup guide
+
+Three things take the dashboard from "preview" to live: **connect the sheets**, **add the poster**, **publish the site**.
+Allow ~20 minutes. Nothing here needs a server or a paid service.
+
+## 1 · Connect the Google Sheets
+
+The dashboard never reads your sheets directly. A small Google Apps Script, owned by you, reads them
+privately and publishes **only counts**. Your sheets stay private; names, IDs and phone numbers never reach the website.
+
+> ⚠️ Do **not** use *File → Share → Publish to web* on the registration sheets. That would make every
+> participant's row public. The script below makes it unnecessary.
+
+### 1.1 Gather what the script needs
+
+For each registration sheet:
+
+- its **spreadsheet ID** — the long string in the URL: `docs.google.com/spreadsheets/d/`**`<THIS PART>`**`/edit`
+- the **tab name** (or leave blank for the first tab)
+- the exact **header text** of the column(s) holding the student's trimester (e.g. `Trimester`, `Member 2 Trimester`)
+- optionally the header(s) of the **student ID** column(s), so a student who joins several competitions is counted once in the trimester chart
+
+The Google account that will own the script needs at least **Viewer** access to every sheet.
+
+### 1.2 Create the script
+
+1. Open <https://script.google.com> → **New project** → name it `EEE Day 2026 stats`.
+2. Replace the contents of `Code.gs` with [`apps-script/Code.gs`](../apps-script/Code.gs).
+3. *(Recommended)* Project Settings (⚙) → tick **Show "appsscript.json" manifest file** → replace its contents with
+   [`apps-script/appsscript.json`](../apps-script/appsscript.json). It restricts the script to **read-only** spreadsheet access.
+4. Edit the `CONFIG.SOURCES` block at the top of `Code.gs`:
+   - **One sheet per competition** (the default template): fill in `spreadsheetId` (and `sheetName` if needed) for each of the seven entries.
+   - **One combined sheet** with a "Competition" column: delete the seven entries and use the commented *Layout B* example.
+   - Adjust `trimesterColumns` / `idColumns` to your header names. They are case-insensitive regular expressions, so
+     `'trimester'` matches `Trimester`, `Member 1 Trimester`, `Member 2 Trimester`… and each member counts as one student.
+
+   > Keep real spreadsheet IDs **in the Apps Script editor, not in this repository.**
+
+### 1.3 Check it before publishing
+
+1. Choose the function **`debugRun`** → **Run**. Approve the permission prompt (read-only access to your spreadsheets).
+2. Open **Execution log**. For every source you'll see which headers matched and how many registrations/students were counted — headers and numbers only, never row data.
+3. Read any `WARNING:` lines (e.g. *no trimester column matched*) and fix the header patterns. Re-run until the numbers match the sheets.
+
+### 1.4 Deploy
+
+1. **Deploy → New deployment** → ⚙ **Web app**.
+2. **Execute as: Me** · **Who has access: Anyone**.
+3. **Deploy**, then copy the **Web app URL** (ends in `/exec`).
+4. Open that URL in a browser. You should see JSON like
+   `{"ok":true,"version":1,"total":123,"trimesters":[…],"competitions":{…},"updatedAt":"…"}` — and no personal data.
+
+> If your organisation's Google Workspace forbids **Anyone**, deploy from a personal Google account that has Viewer access to the sheets.
+>
+> **Changed `Code.gs` later?** The URL keeps serving the old version until you do **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
+
+### 1.5 Point the website at it
+
+In [`js/config.js`](../js/config.js):
+
+```js
+DATA_URL: 'https://script.google.com/macros/s/XXXXXXXX/exec',
+```
+
+The URL is public by design (it only returns totals), so it is fine to commit.
+Reload the page: the amber *Preview data* banner disappears and the status pill turns green (**Live · updated just now**).
+
+## 2 · Add the poster
+
+Save the poster as **`assets/poster.jpg`** (or set `POSTER` in `js/config.js` to a `.png`/`.webp` path).
+Any aspect ratio works; portrait looks best. Until then a placeholder is shown. Aim for ≤ 500 KB — export at about 1200 px wide.
+
+## 3 · Publish a public link
+
+### Option A — GitHub Pages (workflow included)
+
+1. Merge your work into `main`.
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+3. The workflow in `.github/workflows/pages.yml` runs the tests and publishes only `index.html`, `css/`, `js/` and `assets/`.
+   Your link is `https://<owner>.github.io/<repo>/` (shown in the workflow run and in Settings → Pages).
+
+> **Private repository?** GitHub Pages from a private repo needs a paid GitHub plan (Pro/Team/Enterprise). On a free plan,
+> either make the repository public (it contains no secrets — see "What is public" below) or use Option B.
+
+### Option B — Netlify, Cloudflare Pages, Vercel…
+
+It's a static site with no build step. Use build command `mkdir _site && cp -r index.html css js assets _site/` and publish directory `_site`
+(this keeps `apps-script/`, `tests/` and `docs/` off the public site).
+
+## What is public
+
+| | |
+|---|---|
+| Public | the website files, the totals returned by the script, and the script's URL |
+| Private | the Google Sheets and every participant detail in them; the script source/IDs (if you keep them in the Apps Script editor) |
+
+## Keeping the numbers honest — definitions
+
+- **Total registrations** = the sum of the seven competition counts: one per **team** (team competitions) or per **participant** (individual competitions). One person in two competitions adds two registrations.
+- **Students** (and the trimester chart) = every student named in the trimester column(s). If you configure `idColumns`, a student in several competitions is counted **once**; otherwise each appearance counts.
+- Rows that are completely blank are ignored; rows whose trimester isn't a number 1–12 still count as a registration but not in the trimester chart.
+- Whether a competition counts *teams* or *participants* is set per competition in `js/config.js` (`unit`). The defaults are a guess — **please confirm them.**
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Page still shows *Preview data* | `DATA_URL` in `js/config.js` is empty, or the page URL has `?demo` |
+| Red/amber *Can't load the latest numbers* | The `/exec` URL is wrong, the deployment isn't **Anyone**, or the script errored — open the URL directly; `{"ok":false}` means check **Executions** in Apps Script |
+| Browser console shows a CORS error | Deployment access isn't **Anyone**, or you're using the `/dev` URL instead of `/exec` |
+| A competition shows `—` | The script's response lacks that id — compare ids in `Code.gs` and `js/config.js` (`npm test` checks this) |
+| Trimester chart is all zeros | No trimester header matched — run `debugRun` and read the warnings |
+| New registrations appear after ~1 minute | Normal: the script caches for 20 s and the page polls every 30 s (`CACHE_SECONDS`, `REFRESH_SECONDS`) |
