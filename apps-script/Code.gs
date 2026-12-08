@@ -49,7 +49,7 @@ var CONFIG = {
    */
   SOURCES: [
     {
-      name: 'Soccer Bot',
+      name: 'Rob Kicks (Soccer Bot)',
       spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
       sheetName: '',
       competition: 'soccer-bot',
@@ -58,7 +58,7 @@ var CONFIG = {
       requiredColumn: ''
     },
     {
-      name: 'Line Following Race',
+      name: 'Line Follower Robot (Line Following Race)',
       spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
       sheetName: '',
       competition: 'line-following',
@@ -67,7 +67,7 @@ var CONFIG = {
       requiredColumn: ''
     },
     {
-      name: 'MATLAB',
+      name: 'MATLAB: Simulate & Innovate',
       spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
       sheetName: '',
       competition: 'matlab',
@@ -76,7 +76,7 @@ var CONFIG = {
       requiredColumn: ''
     },
     {
-      name: 'VLSI Design',
+      name: 'VLSI Champs (VLSI Design)',
       spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
       sheetName: '',
       competition: 'vlsi',
@@ -85,7 +85,7 @@ var CONFIG = {
       requiredColumn: ''
     },
     {
-      name: 'Nano Battlebot',
+      name: 'Nano Bot Warzone (Nano Battlebot)',
       spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
       sheetName: '',
       competition: 'nano-battlebot',
@@ -94,7 +94,7 @@ var CONFIG = {
       requiredColumn: ''
     },
     {
-      name: 'Mobile Photography',
+      name: 'Frame & Focus (Mobile Photography)',
       spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
       sheetName: '',
       competition: 'mobile-photography',
@@ -103,7 +103,7 @@ var CONFIG = {
       requiredColumn: ''
     },
     {
-      name: 'Circuit Design',
+      name: 'Circuit Master (Circuit Solving)',
       spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
       sheetName: '',
       competition: 'circuit-design',
@@ -119,13 +119,13 @@ var CONFIG = {
       sheetName: 'Form Responses 1',
       competitionColumn: 'competition',
       competitionMatchers: {
-        'soccer-bot': 'soccer',
+        'soccer-bot': 'soccer|rob ?kicks',
         'line-following': 'line',
-        'matlab': 'matlab',
+        'nano-battlebot': 'nano|battle|warzone',
         'vlsi': 'vlsi',
-        'nano-battlebot': 'nano|battle',
-        'mobile-photography': 'photo',
-        'circuit-design': 'circuit'
+        'matlab': 'matlab',
+        'circuit-design': 'circuit',
+        'mobile-photography': 'photo|frame ?& ?focus'
       },
       trimesterColumns: ['trimester'],
       idColumns: ['student id']
@@ -135,8 +135,8 @@ var CONFIG = {
 };
 
 /**
- * Competition IDs. MUST match the ids in js/config.js (a test in
- * tests/ checks this). Add/remove here and there together.
+ * Competition IDs (internal keys). MUST match the ids in js/config.js (`npm test` checks this).
+ * Official titles live in js/config.js; 'circuit-design' is the Circuit Solving competition.
  */
 var COMPETITION_IDS = [
   'soccer-bot',
@@ -187,8 +187,7 @@ function computeStats_() {
   var stats = buildStats(CONFIG.SOURCES, readSheetRows_, function (msg) {
     console.warn(msg);
   });
-  stats.updatedAt = new Date().toISOString();
-  return stats;
+  return toPublicPayload(stats, new Date());
 }
 
 function readSheetRows_(source) {
@@ -213,6 +212,37 @@ function debugRun() {
     Logger.log(msg);
   });
   Logger.log(JSON.stringify(stats, null, 2));
+}
+
+/**
+ * SECURITY BOUNDARY - the only object that ever leaves this script.
+ * It is rebuilt field by field from whole numbers, so even if buildStats() is edited later
+ * and accidentally carries sheet text, nothing but these counts can reach the public.
+ */
+function toPublicPayload(stats, now) {
+  stats = stats || {};
+  var competitions = {};
+  COMPETITION_IDS.forEach(function (id) {
+    competitions[id] = toCount_(stats.competitions && stats.competitions[id]);
+  });
+  var trimesters = [];
+  for (var i = 0; i < TRIMESTER_COUNT; i++) {
+    trimesters.push(toCount_(stats.trimesters && stats.trimesters[i]));
+  }
+  var total = 0;
+  COMPETITION_IDS.forEach(function (id) { total += competitions[id]; });
+  return {
+    ok: true,
+    version: 1,
+    total: total,
+    trimesters: trimesters,
+    competitions: competitions,
+    updatedAt: (now instanceof Date ? now : new Date()).toISOString()
+  };
+}
+
+function toCount_(v) {
+  return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.floor(v) : 0;
 }
 
 /* ===================================================================== *
@@ -395,6 +425,7 @@ if (typeof module !== 'undefined' && module.exports) {
     COMPETITION_IDS: COMPETITION_IDS,
     parseTrimester: parseTrimester,
     findColumns: findColumns,
-    buildStats: buildStats
+    buildStats: buildStats,
+    toPublicPayload: toPublicPayload
   };
 }

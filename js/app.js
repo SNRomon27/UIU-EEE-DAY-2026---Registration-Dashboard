@@ -90,15 +90,27 @@
   /* ------------------------------------------------------------------ */
 
   function setupPoster() {
+    // The <img> already points at the poster in index.html (so the browser fetches it early).
+    // Swap in the fallback only if it fails - including a failure that happened before this script ran.
     var img = $('poster'), link = $('poster-link'), fellBack = false;
-    img.addEventListener('error', function () {
+    function fallback() {
       if (fellBack) return;
       fellBack = true;
+      img.removeAttribute('srcset');
       img.src = CFG.POSTER_FALLBACK;
       link.href = CFG.POSTER_FALLBACK;
-    });
-    img.src = CFG.POSTER;
-    link.href = CFG.POSTER;
+    }
+    img.addEventListener('error', fallback);
+    if (img.complete && img.naturalWidth === 0) fallback();
+  }
+
+  function setupPrize() {
+    var text = String(CFG.PRIZE_POOL || '').trim();
+    if (!text) { $('prize-card').hidden = true; return; }
+    var m = text.match(/^([A-Za-z]{2,4}\.?|৳)\s*(.+)$/); // "BDT 55K" -> "BDT" + "55K"
+    $('prize-cur').textContent = m ? m[1] : '';
+    $('prize-amt').textContent = m ? m[2] : text;
+    $('prize-sub').textContent = 'Across ' + CFG.COMPETITIONS.length + ' competitions';
   }
 
   function setupEventDate() {
@@ -219,13 +231,18 @@
     CFG.COMPETITIONS.forEach(function (c) {
       var li = document.createElement('li');
       li.className = 'comp';
+      li.dataset.id = c.id;
+      // Static template only; every config/data string below is set with textContent.
       li.innerHTML =
-        '<div class="comp__top"><span class="comp__icon">' + iconSvg(c.icon) + '</span><span class="comp__tag" hidden>Most popular</span></div>' +
-        '<h3 class="comp__name"></h3>' +
-        '<p class="comp__count"><b>–</b><span></span></p>' +
-        '<div class="meter" role="img"><i></i></div>' +
-        '<p class="comp__share"></p>';
+        '<div class="comp__band"><span class="comp__name"></span><span class="comp__tag" hidden>Most popular</span></div>' +
+        '<div class="comp__body">' +
+          '<div class="comp__head"><span class="comp__icon">' + iconSvg(c.icon) + '</span><h3 class="comp__title"></h3></div>' +
+          '<p class="comp__count"><b>–</b><span></span></p>' +
+          '<div class="meter" role="img"><i></i></div>' +
+          '<p class="comp__share"></p>' +
+        '</div>';
       li.querySelector('.comp__name').textContent = c.name;
+      li.querySelector('.comp__title').textContent = c.title || c.name;
       ul.appendChild(li);
       compEls[c.id] = {
         li: li,
@@ -239,6 +256,8 @@
     });
   }
 
+  function compLabel(c) { return c.title && c.title !== c.name ? c.title + ' (' + c.name + ')' : c.name; }
+
   function renderCompetitions(counts, total, animate) {
     var known = CFG.COMPETITIONS.map(function (c) { return counts[c.id]; }).filter(function (v) { return v !== null; });
     var max = known.length ? Math.max.apply(null, known) : 0;
@@ -251,14 +270,14 @@
         el.unit.textContent = '';
         el.fill.style.width = '0%';
         el.share.textContent = 'Not reported yet';
-        el.meter.setAttribute('aria-label', c.name + ': not reported yet');
+        el.meter.setAttribute('aria-label', compLabel(c) + ': not reported yet');
         el.tag.hidden = true;
         return;
       }
       el.unit.textContent = unitLabel(c.unit, v);
       el.fill.style.width = (max > 0 ? (v / max) * 100 : 0).toFixed(1) + '%';
       el.share.textContent = total > 0 ? pct(v, total) + ' of all registrations' : 'No registrations yet';
-      el.meter.setAttribute('aria-label', c.name + ': ' + nf.format(v) + ' ' + unitLabel(c.unit, v) + ', compared with the most popular competition');
+      el.meter.setAttribute('aria-label', compLabel(c) + ': ' + nf.format(v) + ' ' + unitLabel(c.unit, v) + ', compared with the most popular competition');
       el.tag.hidden = !(max > 0 && leaders === 1 && v === max);
     });
   }
@@ -442,6 +461,7 @@
   function init() {
     $('refresh-s').textContent = String(CFG.REFRESH_SECONDS);
     setupPoster();
+    setupPrize();
     setupEventDate();
     buildTrimesters();
     buildCompetitions();

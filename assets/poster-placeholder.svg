@@ -1,52 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1131" role="img" aria-label="UIU EEE Day 2026, 26 December 2026">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="UIU EEE Day 2026, 26 December 2026">
+  <!-- Fallback only: shown if assets/poster.jpg cannot be loaded. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1">
-      <stop offset="0" stop-color="#0d2145"/>
-      <stop offset="1" stop-color="#070d1a"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.38" r="0.55">
-      <stop offset="0" stop-color="#38a3ff" stop-opacity=".38"/>
-      <stop offset="1" stop-color="#38a3ff" stop-opacity="0"/>
+    <radialGradient id="bg" cx="0.5" cy="0.35" r="0.8">
+      <stop offset="0" stop-color="#003f51"/>
+      <stop offset="1" stop-color="#00141d"/>
     </radialGradient>
     <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd27a"/>
-      <stop offset="1" stop-color="#ffa51a"/>
+      <stop offset="0" stop-color="#f96a29"/>
+      <stop offset="1" stop-color="#e81a1e"/>
     </linearGradient>
   </defs>
-  <rect width="800" height="1131" fill="url(#bg)"/>
-  <rect width="800" height="1131" fill="url(#glow)"/>
-
-  <!-- circuit traces -->
-  <g fill="none" stroke="#38a3ff" stroke-opacity=".28" stroke-width="3" stroke-linejoin="round">
-    <path d="M0 150h140l40 40h180"/>
-    <path d="M0 230h90l50 50h110v70"/>
-    <path d="M800 190h-120l-40 40H520"/>
-    <path d="M800 280h-80l-50 50H560v60"/>
-    <path d="M0 930h120l40-40h160"/>
-    <path d="M0 1010h200l40-40h120v-60"/>
-    <path d="M800 960h-160l-40 40H480"/>
-    <path d="M800 1050h-240l-40-40h-80"/>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect y="96" width="1600" height="40" fill="#004d48" opacity=".85"/>
+  <g fill="none" stroke="#5ca198" stroke-opacity=".3" stroke-width="3" stroke-linejoin="round">
+    <path d="M0 260h160l40 40h160"/><path d="M1600 300h-180l-40 40h-140"/>
+    <path d="M0 700h220l40-40h120"/><path d="M1600 680h-200l-40 40h-160"/>
   </g>
-  <g fill="#38a3ff" fill-opacity=".5">
-    <circle cx="360" cy="190" r="7"/><circle cx="250" cy="350" r="7"/>
-    <circle cx="520" cy="230" r="7"/><circle cx="560" cy="390" r="7"/>
-    <circle cx="320" cy="930" r="7"/><circle cx="360" cy="910" r="7"/>
-    <circle cx="480" cy="1000" r="7"/><circle cx="440" cy="1010" r="7"/>
+  <path d="M842 180 700 420h92l-32 170 150-230h-98z" fill="url(#bolt)"/>
+  <g font-family="'Saira Condensed','Arial Narrow',Arial,sans-serif" text-anchor="middle" font-weight="800">
+    <text x="800" y="126" font-size="30" letter-spacing="10" fill="#ffffff" font-weight="600">UNITED INTERNATIONAL UNIVERSITY</text>
+    <text x="800" y="720" font-size="132" fill="#ffffff">EEE DAY <tspan fill="#fcc23a">2026</tspan></text>
+    <text x="800" y="790" font-size="40" fill="#a8c4c9" font-weight="600" letter-spacing="3">26 DECEMBER 2026</text>
   </g>
-
-  <!-- rings + bolt -->
-  <g fill="none" stroke="#38a3ff" stroke-opacity=".35">
-    <circle cx="400" cy="430" r="190" stroke-width="2"/>
-    <circle cx="400" cy="430" r="240" stroke-width="1.5" stroke-dasharray="3 14"/>
-  </g>
-  <path d="M440 270 300 460h92l-34 170 150-210h-98z" fill="url(#bolt)"/>
-
-  <g font-family="'Space Grotesk','Segoe UI',Helvetica,Arial,sans-serif" text-anchor="middle">
-    <text x="400" y="722" font-size="30" font-weight="600" letter-spacing="9" fill="#a3b3d1">UIU</text>
-    <text x="400" y="830" font-size="118" font-weight="700" letter-spacing="-2" fill="#eef3fc">EEE DAY</text>
-    <text x="400" y="918" font-size="72" font-weight="700" fill="#ffb62e">2026</text>
-    <rect x="300" y="950" width="200" height="3" rx="1.5" fill="#38a3ff" fill-opacity=".7"/>
-    <text x="400" y="1006" font-size="34" font-weight="600" fill="#eef3fc">26 December 2026</text>
-    <text x="400" y="1062" font-size="22" letter-spacing="4" fill="#7f90b3">OFFICIAL POSTER COMING SOON</text>
-  </g>
+  <g fill="#e81a1e"><path d="M1080 742h14l-14 22h-14zM1104 742h14l-14 22h-14zM1128 742h14l-14 22h-14zM1152 742h14l-14 22h-14z"/></g>
 </svg>

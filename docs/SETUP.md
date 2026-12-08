@@ -1,7 +1,10 @@
 # Setup guide
 
-Three things take the dashboard from "preview" to live: **connect the sheets**, **add the poster**, **publish the site**.
+Two things take the dashboard from "preview" to live: **connect the sheets** and **publish the site**.
 Allow ~20 minutes. Nothing here needs a server or a paid service.
+The official poster is already included (`assets/poster.jpg`).
+
+> **Why it works this way** — and a security checklist for the sheets, forms and script — is in [SECURITY.md](SECURITY.md).
 
 ## 1 · Connect the Google Sheets
 
@@ -25,11 +28,14 @@ The Google account that will own the script needs at least **Viewer** access to 
 ### 1.2 Create the script
 
 1. Open <https://script.google.com> → **New project** → name it `EEE Day 2026 stats`.
+   Create it there, as a **standalone** project — *not* via Extensions → Apps Script inside a sheet: a script bound
+   to a sheet can be edited by every editor of that sheet, and whoever edits the script controls what it publishes.
 2. Replace the contents of `Code.gs` with [`apps-script/Code.gs`](../apps-script/Code.gs).
 3. *(Recommended)* Project Settings (⚙) → tick **Show "appsscript.json" manifest file** → replace its contents with
    [`apps-script/appsscript.json`](../apps-script/appsscript.json). It restricts the script to **read-only** spreadsheet access.
 4. Edit the `CONFIG.SOURCES` block at the top of `Code.gs`:
    - **One sheet per competition** (the default template): fill in `spreadsheetId` (and `sheetName` if needed) for each of the seven entries.
+     Each entry is labelled with its official title — e.g. *Circuit Master (Circuit Solving)* uses the internal id `circuit-design`.
    - **One combined sheet** with a "Competition" column: delete the seven entries and use the commented *Layout B* example.
    - Adjust `trimesterColumns` / `idColumns` to your header names. They are case-insensitive regular expressions, so
      `'trimester'` matches `Trimester`, `Member 1 Trimester`, `Member 2 Trimester`… and each member counts as one student.
@@ -65,10 +71,10 @@ DATA_URL: 'https://script.google.com/macros/s/XXXXXXXX/exec',
 The URL is public by design (it only returns totals), so it is fine to commit.
 Reload the page: the amber *Preview data* banner disappears and the status pill turns green (**Live · updated just now**).
 
-## 2 · Add the poster
+## 2 · The poster
 
-Save the poster as **`assets/poster.jpg`** (or set `POSTER` in `js/config.js` to a `.png`/`.webp` path).
-Any aspect ratio works; portrait looks best. Until then a placeholder is shown. Aim for ≤ 500 KB — export at about 1200 px wide.
+The official poster is `assets/poster.jpg` (2000 × 1125) with a 1200 px copy, `assets/poster-1200.jpg`, that phones download instead.
+To replace it, overwrite **both** files (keep the names). If the image ever fails to load, a matching placeholder is shown.
 
 ## 3 · Publish a public link
 
@@ -100,6 +106,8 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 - **Students** (and the trimester chart) = every student named in the trimester column(s). If you configure `idColumns`, a student in several competitions is counted **once**; otherwise each appearance counts.
 - Rows that are completely blank are ignored; rows whose trimester isn't a number 1–12 still count as a registration but not in the trimester chart.
 - Whether a competition counts *teams* or *participants* is set per competition in `js/config.js` (`unit`). The defaults are a guess — **please confirm them.**
+- Official titles (*Rob Kicks*, *Circuit Master*…), the display order and the prize pool (`PRIZE_POOL`) are also set in `js/config.js`.
+  Rename titles freely, but don't change an `id` — it links the card to the script's counts.
 
 ## Troubleshooting
 

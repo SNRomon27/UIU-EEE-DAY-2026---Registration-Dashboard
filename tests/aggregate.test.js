@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 // Code.gs is plain JS; load it as a CommonJS module the way the tests expect.
 const gs = require(path.join(root, 'apps-script', 'Code.gs'));
-const { parseTrimester, findColumns, buildStats, COMPETITION_IDS } = gs;
+const { parseTrimester, findColumns, buildStats, toPublicPayload, COMPETITION_IDS } = gs;
 
 const sheet = (name, rows) => ({ name, rows });
 const reader = (map) => (source) => map[source.name];
@@ -154,6 +154,7 @@ test('competition ids in js/config.js match apps-script/Code.gs', () => {
   assert.deepEqual(ids.sort(), [...COMPETITION_IDS].sort());
   for (const c of sandbox.window.DASHBOARD_CONFIG.COMPETITIONS) {
     assert.ok(['teams', 'participants'].includes(c.unit), `${c.id}: unit`);
+    assert.ok(c.title && c.name, `${c.id}: needs an official title and a category name`);
   }
   // Every source shipped in the template points at a real competition.
   for (const s of gs.CONFIG.SOURCES) assert.ok(COMPETITION_IDS.includes(s.competition), s.name);
@@ -219,4 +220,25 @@ test('doGet still works if the lock times out (does not release a lock it never 
   const { sandbox, calls } = loadScript({ rows: [['Trimester'], ['2']], lockOk: false });
   assert.equal(JSON.parse(sandbox.doGet().text).ok, true);
   assert.equal(calls.released, 0);
+});
+
+test('toPublicPayload is an allowlist: only whole-number counts can leave the script', () => {
+  const leaky = {
+    ok: true,
+    total: 999, // ignored: total is recomputed from the competition counts
+    trimesters: [1, 2.9, -4, 'Secret Person', null, 6, 7, 8, 9, 10, 11, 12, 13 /* 13th entry dropped */],
+    competitions: { matlab: 3, vlsi: '017XXXXXXXX', 'soccer-bot': NaN, chess: 50 },
+    rows: [['Secret Person', 'secret@example.com']],
+    debug: 'secret@example.com'
+  };
+  const out = toPublicPayload(leaky, new Date('2026-12-08T12:00:00Z'));
+  const json = JSON.stringify(out);
+  assert.ok(!/secret|017X|chess/i.test(json), json);
+  assert.deepEqual(Object.keys(out).sort(), ['competitions', 'ok', 'total', 'trimesters', 'updatedAt', 'version']);
+  assert.deepEqual(Object.keys(out.competitions).sort(), [...COMPETITION_IDS].sort());
+  assert.deepEqual(out.trimesters, [1, 2, 0, 0, 0, 6, 7, 8, 9, 10, 11, 12]);
+  assert.equal(out.competitions.vlsi, 0);
+  assert.equal(out.competitions['soccer-bot'], 0);
+  assert.equal(out.total, 3);
+  assert.equal(out.updatedAt, '2026-12-08T12:00:00.000Z');
 });

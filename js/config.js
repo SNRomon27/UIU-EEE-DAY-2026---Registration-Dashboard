@@ -20,22 +20,30 @@ window.DASHBOARD_CONFIG = {
     timeZone: 'Asia/Dhaka'
   },
 
-  /** Drop the real poster at this path (jpg/png/webp). Until then the placeholder is shown. */
-  POSTER: 'assets/poster.jpg',
+  /** Shown in the overview next to the total. Leave '' to hide the prize card. */
+  PRIZE_POOL: 'BDT 55K',
+
+  /**
+   * The poster itself is assets/poster.jpg (+ assets/poster-1200.jpg for phones), referenced in
+   * index.html. This image is only used if the poster fails to load.
+   */
   POSTER_FALLBACK: 'assets/poster-placeholder.svg',
 
   /**
-   * The competitions, in display order. `id` must match the ids in apps-script/Code.gs
-   * (`npm test` checks this). `unit` is what a count means: 'teams' or 'participants'
-   * (individual entries) - change it here if a competition is the other kind.
+   * The competitions, in display order (as on the poster).
+   *   id     internal key - must match the ids in apps-script/Code.gs (`npm test` checks this).
+   *          Changing an id breaks the link to the sheets, so rename `title`/`name` instead.
+   *   title  official event title, shown large in gold
+   *   name   competition category, shown in the teal header band
+   *   unit   what a count means: 'teams' or 'participants' (individual entries)
    */
   COMPETITIONS: [
-    { id: 'soccer-bot', name: 'Soccer Bot Competition', unit: 'teams', icon: 'soccer' },
-    { id: 'line-following', name: 'Line Following Race Competition', unit: 'teams', icon: 'route' },
-    { id: 'matlab', name: 'MATLAB Competition', unit: 'participants', icon: 'matrix' },
-    { id: 'vlsi', name: 'VLSI Design Competition', unit: 'teams', icon: 'chip' },
-    { id: 'nano-battlebot', name: 'Nano Battlebot Competition', unit: 'teams', icon: 'bot' },
-    { id: 'mobile-photography', name: 'Mobile Photography Competition', unit: 'participants', icon: 'phone' },
-    { id: 'circuit-design', name: 'Circuit Design Competition', unit: 'teams', icon: 'circuit' }
+    { id: 'soccer-bot', title: 'Rob Kicks', name: 'Soccer Bot Competition', unit: 'teams', icon: 'soccer' },
+    { id: 'line-following', title: 'Line Follower Robot', name: 'Line Following Race', unit: 'teams', icon: 'route' },
+    { id: 'nano-battlebot', title: 'Nano Bot Warzone', name: 'Nano Battlebot Competition', unit: 'teams', icon: 'bot' },
+    { id: 'vlsi', title: 'VLSI Champs', name: 'VLSI Design Competition', unit: 'teams', icon: 'chip' },
+    { id: 'matlab', title: 'MATLAB: Simulate & Innovate', name: 'MATLAB Competition', unit: 'participants', icon: 'matrix' },
+    { id: 'circuit-design', title: 'Circuit Master', name: 'Circuit Solving Competition', unit: 'teams', icon: 'circuit' },
+    { id: 'mobile-photography', title: 'Frame & Focus', name: 'Mobile Photography Competition', unit: 'participants', icon: 'phone' }
   ]
 };
