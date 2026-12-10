@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 // Code.gs is plain JS; load it as a CommonJS module the way the tests expect.
 const gs = require(path.join(root, 'apps-script', 'Code.gs'));
-const { parseTrimester, findColumns, buildStats, toPublicPayload, parseTotalCell, parseTrimesterTable, COMPETITION_IDS } = gs;
+const { parseTrimester, findColumns, buildStats, toPublicPayload, parseTotalCell, parseTrimesterTable, parseCompetitionTable, COMPETITION_IDS } = gs;
 
 const sheet = (name, rows) => ({ name, rows });
 const reader = (map) => (source) => map[source.name];
@@ -433,4 +433,110 @@ test('TRIMESTER_TABLE alone, but broken: nothing valid to publish, so the endpoi
 test('the repository never contains the real spreadsheet ID', () => {
   assert.match(gs.CONFIG.TOTAL_CELL.spreadsheetId, /^PASTE_/);
   assert.match(gs.CONFIG.TRIMESTER_TABLE.spreadsheetId, /^PASTE_/);
+});
+
+// ---------------------------------------------------------------------------
+// COMPETITION_TABLE: a "Segment | Count" summary table, rows recognised by name.
+// ---------------------------------------------------------------------------
+const SEGMENTS = [
+  ['Rob Kicks', 5], ['Line Follower Robot', 3], ['Nano Bot Warzone', 4], ['VLSI Champs', 2],
+  ['MATLAB: Simulate & Innovate', 9], ['Circuit Master', 6], ['Frame & Focus', 11]
+];
+const SEG_IDS = { 'Rob Kicks': 'soccer-bot', 'Line Follower Robot': 'line-following', 'Nano Bot Warzone': 'nano-battlebot', 'VLSI Champs': 'vlsi',
+  'MATLAB: Simulate & Innovate': 'matlab', 'Circuit Master': 'circuit-design', 'Frame & Focus': 'mobile-photography' };
+const segRows = (list = SEGMENTS, top = 1) => [
+  ...Array.from({ length: top }, () => ['', '', '', '', '']),
+  ['', '', '', 'Segment', 'Count'],
+  ...list.map(([n, c]) => ['', '', '', n, c]),
+  ['', '', '', 'Total', 40],
+  ['Secret Person', 'secret@example.com', '', 'Rob Kicks', 999] // below the table: ignored
+];
+
+test('every official title and category name in js/config.js is recognised as exactly its segment', () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'js', 'config.js'), 'utf8'), sandbox);
+  for (const c of sandbox.window.DASHBOARD_CONFIG.COMPETITIONS) {
+    for (const label of [c.title, c.name, c.title.toUpperCase(), c.name.replace(/ Competition$/, '')]) {
+      assert.deepEqual(parseCompetitionTable([['Segment', 'Count'], [label, 1]]), { [c.id]: 1 }, label);
+    }
+  }
+});
+
+test('parseCompetitionTable reads the listed segments, in any order, and stops at a blank or Total row', () => {
+  const expected = Object.fromEntries(SEGMENTS.map(([n, c]) => [SEG_IDS[n], c]));
+  assert.deepEqual(parseCompetitionTable(segRows()), expected);
+  assert.deepEqual(parseCompetitionTable(segRows([...SEGMENTS].reverse(), 20)), expected);
+  // partial table, text numbers, an empty count and the "Competition" header spelling
+  const partial = [['Competition', 'Teams'], ['Soccer Bot', '1,204'], ['VLSI Design', ''], [], ['Circuit Master', 'not read']];
+  assert.deepEqual(parseCompetitionTable(partial), { 'soccer-bot': 1204, vlsi: 0 });
+});
+
+test('parseCompetitionTable fails loudly on a broken table, never echoing a cell', () => {
+  assert.throws(() => parseCompetitionTable([['Name', 'Count'], ['Rob Kicks', 1]]), /no "Segment" header/);
+  assert.throws(() => parseCompetitionTable([['Segment', 'Count'], ['', '']]), /no rows under the "Segment" header/);
+  assert.throws(() => parseCompetitionTable([['Segment', 'Count'], ['Rob Kicks', 1], ['Secret Person', 2]]),
+    (e) => /row 2 under the "Segment" header is not one of the seven segment names/.test(e.message) && !/secret/i.test(e.message));
+  assert.throws(() => parseCompetitionTable([['Segment', 'Count'], ['Rob Kicks', 1], ['Soccer Bot', 2]]), /row 2 .* repeats a segment/);
+  assert.throws(() => parseCompetitionTable([['Segment', 'Count'], ['Circuit photo', 1]]), /matches more than one segment/);
+  for (const bad of ['Secret Person', 2.5, -1, 1712345678]) {
+    assert.throws(() => parseCompetitionTable([['Segment', 'Count'], ['Rob Kicks', bad]], 'C'),
+      (e) => /C, count in row 1/.test(e.message) && !/secret/i.test(e.message), String(bad));
+  }
+});
+
+test('all three summaries together: only the configured cell and areas are read; only counts leave', () => {
+  const { sandbox, calls } = loadScript({
+    rows: [['Secret Person', 'secret@example.com']],
+    cells: { 'Final Registration!I8': 16 },
+    tables: { 'Final Registration!L:M': tableRows(), 'Final Registration!L:P': segRows(SEGMENTS.slice(0, 3)) }
+  });
+  sandbox.CONFIG.SOURCES = [];
+  sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', cell: 'I8' };
+  sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:M' };
+  sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:P' };
+  const out = sandbox.doGet();
+  const body = JSON.parse(out.text);
+  assert.equal(body.ok, true);
+  assert.equal(body.total, 16, 'TOTAL_CELL still sets the headline total');
+  assert.deepEqual(body.trimesters, SAMPLE);
+  assert.deepEqual(body.competitions, { 'soccer-bot': 5, 'line-following': 3, matlab: null, vlsi: null, 'nano-battlebot': 4, 'mobile-photography': null, 'circuit-design': null });
+  assert.deepEqual(calls.ranges, ['Final Registration!I8', 'Final Registration!L:M', 'Final Registration!L:P']);
+  assert.equal(calls.dataRanges, 0);
+  assert.ok(!/secret|example\.com|999/i.test(out.text));
+});
+
+test('a broken COMPETITION_TABLE only blanks the segment cards; total and chart stay online', () => {
+  const { sandbox, calls } = loadScript({
+    rows: [],
+    cells: { 'Final Registration!I8': 16 },
+    tables: { 'Final Registration!L:M': tableRows(), 'Final Registration!L:P': [['Segment', 'Count'], ['Secret Person', 3]] }
+  });
+  sandbox.CONFIG.SOURCES = [];
+  sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', cell: 'I8' };
+  sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:M' };
+  sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:P' };
+  const body = JSON.parse(sandbox.doGet().text);
+  assert.equal(body.total, 16);
+  assert.deepEqual(body.trimesters, SAMPLE);
+  assert.ok(Object.values(body.competitions).every((v) => v === null));
+  assert.ok(calls.warns.some((l) => /row 1 under the "Segment" header is not one of the seven.*segment counts are not published/.test(l)), calls.warns.join('\n'));
+  assert.ok(!calls.warns.some((l) => /secret/i.test(l)));
+});
+
+test('COMPETITION_TABLE alone: works, or reports unavailable when broken (never a bare 0)', () => {
+  const ok = loadScript({ rows: [], tables: { 'Final Registration!L:P': segRows() } });
+  ok.sandbox.CONFIG.SOURCES = [];
+  ok.sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:P' };
+  const body = JSON.parse(ok.sandbox.doGet().text);
+  assert.equal(body.competitions.matlab, 9);
+  assert.equal(body.total, 40, 'without TOTAL_CELL the total is the sum of the segments');
+
+  const bad = loadScript({ rows: [], tables: { 'Final Registration!L:P': [['nothing']] } });
+  bad.sandbox.CONFIG.SOURCES = [];
+  bad.sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:P' };
+  assert.deepEqual(JSON.parse(bad.sandbox.doGet().text), { ok: false, error: 'unavailable' });
+});
+
+test('COMPETITION_TABLE ships with the placeholder ID', () => {
+  assert.match(gs.CONFIG.COMPETITION_TABLE.spreadsheetId, /^PASTE_/);
 });

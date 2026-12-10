@@ -13,8 +13,8 @@ petrol and teal surfaces, gold event titles, orange/red energy accents.
 
 > **Status:** connected. `DATA_URL` in `js/config.js` points at the Apps Script web app, which publishes the total
 > registrations from the *Final Registration* tab (cell I8) and, once `TRIMESTER_TABLE` is set, the trimester counts
-> from the summary table in columns L:M of the same tab. Competition numbers show *Not reported yet*
-> until their sheets are added to the script (see **[docs/SETUP.md](docs/SETUP.md)**). Add `?demo` to the page URL to see
+> from the summary table in columns L:M of the same tab. Segment (competition) counts come from a "Segment | Count"
+> table on the same tab once `COMPETITION_TABLE` is set; until then they show *Not reported yet* (see **[docs/SETUP.md](docs/SETUP.md)**). Add `?demo` to the page URL to see
 > sample numbers. How the sheets stay private: **[docs/SECURITY.md](docs/SECURITY.md)**.
 
 ## How it works

@@ -53,7 +53,27 @@ The Google account that will own the script needs at least **Viewer** access to 
 
    The script finds the header anywhere inside `range`, so the table can move up or down. Only the 12 counts are read
    out; an empty count is read as 0. When this is set it replaces the trimester counting from `SOURCES`.
-6. Edit the `CONFIG.SOURCES` block at the top of `Code.gs` (one entry per competition sheet; an entry left with
+6. **Segment cards (one summary table).** In `CONFIG.COMPETITION_TABLE`, paste the same spreadsheet ID and check the
+   tab name and `range`. The template is set to tab **`Final Registration`**, columns **`L:P`** (so the table can sit
+   under the trimester table or a little to its right, e.g. in O:P). The table needs a header cell reading **`Segment`**
+   (or `Competition`) with the counts in the column to its right, then one row per segment, in any order:
+
+   | Segment | Count |
+   |---|---|
+   | Rob Kicks | 5 |
+   | Line Follower Robot | 3 |
+   | Nano Bot Warzone | 4 |
+   | VLSI Champs | 2 |
+   | MATLAB: Simulate & Innovate | 9 |
+   | Circuit Master | 6 |
+   | Frame & Focus | 11 |
+
+   Rows are recognised by name, so the official title or the category both work (*Rob Kicks* or *Soccer Bot*). The table
+   ends at the first empty row or a **Total** row. A segment you leave out shows *Not reported yet*. Typical formulas for
+   the counts: `=COUNTA('Form Responses 1'!A2:A)` (responses in another tab of the same file) or
+   `=COUNTA(IMPORTRANGE("<form responses sheet URL>", "Form Responses 1!A2:A"))` (another file; click **Allow access** once).
+   The card says *teams* or *participants* per `unit` in `js/config.js`, so count one row per team for team segments.
+7. Edit the `CONFIG.SOURCES` block at the top of `Code.gs` (one entry per competition sheet; an entry left with
    `PASTE_SPREADSHEET_ID_HERE` is simply skipped and shown as *Not reported yet*):
    - **One sheet per competition** (the default template): fill in `spreadsheetId` (and `sheetName` if needed) for each of the seven entries.
      Each entry is labelled with its official title — e.g. *Circuit Master (Circuit Solving)* uses the internal id `circuit-design`.
@@ -145,5 +165,6 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 | A competition shows `—` / *Not reported yet* | Its sheet isn't connected yet (`spreadsheetId` still `PASTE_…`), or the ids in `Code.gs` and `js/config.js` differ (`npm test` checks this) |
 | Script returns `{"ok":false}` after setting `TOTAL_CELL` | Run `debugRun`: it says if the tab name is wrong, the cell is empty or not a whole number, or the number is implausibly large (wrong cell) |
 | Script returns `{"ok":false}` after setting `TRIMESTER_TABLE` | Run `debugRun`: it says if the tab name or `range` is wrong, no `Trimester` header was found, the rows aren't 1st–12th in order, or a count isn't a whole number |
+| Segment cards say *Not reported yet* after setting `COMPETITION_TABLE` | Run `debugRun`: a `WARNING:` line says if no `Segment` header was found, a row isn't one of the seven segment names, a segment is listed twice, or a count isn't a whole number |
 | Trimester chart is all zeros | No trimester header matched — run `debugRun` and read the warnings |
 | New registrations appear after ~1 minute | Normal: the script caches for 20 s and the page polls every 30 s (`CACHE_SECONDS`, `REFRESH_SECONDS`) |

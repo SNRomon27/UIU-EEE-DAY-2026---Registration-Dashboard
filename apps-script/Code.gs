@@ -11,7 +11,8 @@
  *     total: 123,                              // TOTAL_CELL if set, else the sum of the competition counts
  *     trimesters: [n1, n2, ... n12] | null,    // students per trimester (1st..12th), from TRIMESTER_TABLE if set,
  *                                              // else counted from SOURCES; null = not connected yet
- *     competitions: { "soccer-bot": 12, ... } }// teams or people per competition; null = not connected yet
+ *     competitions: { "soccer-bot": 12, ... } }// teams or people per competition, from COMPETITION_TABLE if set,
+ *                                              // else counted from SOURCES; null = not connected yet
  *
  * Setup: see docs/SETUP.md. Edit CONFIG below, run debugRun() once to authorise
  * and check the column matching, then deploy as a Web app
@@ -63,6 +64,30 @@ var CONFIG = {
     spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
     sheetName: 'Final Registration',
     range: 'L:M'
+  },
+
+  /**
+   * OPTIONAL - the seven segment (competition) cards on the website.
+   * Point it at a small summary table: a header cell reading "Segment" (or "Competition"), the
+   * counts in the column to its right, then one row per segment, in any order:
+   *     Segment             | Count
+   *     Rob Kicks           | 5
+   *     Line Follower Robot | 3
+   *     ...                 | ...
+   * Rows are recognised by name: the official title or the category both work ("Rob Kicks" or
+   * "Soccer Bot", "Circuit Master" or "Circuit Solving", ...). The table ends at the first empty
+   * row or a "Total" row. A segment left out shows "Not reported yet"; an empty count is read as 0.
+   * The "Segment" header is searched for anywhere inside `range`. Only the counts are published.
+   * If the table can't be read, the cards say "Not reported yet" (debugRun prints why) and the
+   * total is unaffected. When set, it replaces SOURCES for the segments it lists.
+   *   spreadsheetId  The long ID in the sheet URL (the same as TOTAL_CELL when it is the same file)
+   *   sheetName      The tab's name, exactly as written on the tab
+   *   range          The columns (or block) that contain the table, e.g. 'O:P' or 'L:P'
+   */
+  COMPETITION_TABLE: {
+    spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
+    sheetName: 'Final Registration',
+    range: 'L:P'
   },
 
   /**
@@ -191,6 +216,17 @@ var COMPETITION_IDS = [
 ];
 
 var TRIMESTER_COUNT = 12;
+
+/** How COMPETITION_TABLE rows are recognised: each segment's official title or category name. */
+var SEGMENT_NAME_PATTERNS = {
+  'soccer-bot': /rob ?kicks|soccer/i,
+  'line-following': /line ?follow/i,
+  'nano-battlebot': /nano|battle ?bot|warzone/i,
+  'vlsi': /vlsi/i,
+  'matlab': /matlab|simulate/i,
+  'circuit-design': /circuit/i,
+  'mobile-photography': /photo|frame ?(&|and) ?focus/i
+};
 var CACHE_KEY = 'eee-day-stats-v1';
 /** A "total" above this is almost certainly the wrong cell (a phone number or student ID), so it is refused. */
 var MAX_TOTAL = 100000;
@@ -237,8 +273,8 @@ function isConnected_(spreadsheetId) {
 }
 
 /**
- * Reads every connected source (+ the TOTAL_CELL and TRIMESTER_TABLE, if set). Sources still holding
- * the placeholder ID are skipped and reported as "not connected yet" (null), never as 0.
+ * Reads every connected source (+ the TOTAL_CELL, TRIMESTER_TABLE and COMPETITION_TABLE, if set).
+ * Sources still holding the placeholder ID are skipped and reported as "not connected yet" (null), never as 0.
  */
 function collectStats_(warn, info) {
   info = info || function () {};
@@ -251,24 +287,40 @@ function collectStats_(warn, info) {
   var useCell = !!(cell && isConnected_(cell.spreadsheetId));
   var table = CONFIG.TRIMESTER_TABLE;
   var useTable = !!(table && isConnected_(table.spreadsheetId));
-  if (!sources.length && !useCell && !useTable) {
-    throw new Error('Nothing is connected yet: set TOTAL_CELL.spreadsheetId, TRIMESTER_TABLE.spreadsheetId and/or the spreadsheetId of a source.');
+  var comps = CONFIG.COMPETITION_TABLE;
+  var useComps = !!(comps && isConnected_(comps.spreadsheetId));
+  if (!sources.length && !useCell && !useTable && !useComps) {
+    throw new Error('Nothing is connected yet: set the spreadsheetId of TOTAL_CELL, TRIMESTER_TABLE, COMPETITION_TABLE and/or a source.');
   }
   var stats = buildStats(sources, readSheetRows_, warn, info);
   if (useCell) {
     stats.total = readTotalCell_(cell);
     info('Total registrations read from ' + cellLabel_(cell) + ': ' + stats.total);
   }
+
+  // A broken summary table only costs its own section ("Not reported yet"); the headline total stays
+  // online. Only when nothing at all could be read does the endpoint fail (never a bare 0).
+  var failed = [], readOk = sources.length > 0 || useCell;
   if (useTable) {
-    // A broken table only costs the chart ("Not reported yet"); the headline total stays online.
     try {
       stats.trimesters = readTrimesterTable_(table);
+      readOk = true;
       info('Trimester counts (1st..12th) read from ' + tableLabel_(table) + ': ' + stats.trimesters.join(', '));
-    } catch (err) {
-      if (!sources.length && !useCell) throw err; // nothing else to publish: fail loudly, never a bare 0
-      warn((err && err.message ? err.message : String(err)) + ' - the trimester chart is not published until this is fixed.');
-    }
+    } catch (err) { failed.push([err, 'the trimester chart is']); }
   }
+  if (useComps) {
+    try {
+      var counts = readCompetitionTable_(comps);
+      Object.keys(counts).forEach(function (id) { stats.competitions[id] = counts[id]; });
+      if (!useCell) stats.total = null; // no TOTAL_CELL: the total becomes the sum of all segment counts
+      readOk = true;
+      info('Segment counts read from ' + tableLabel_(comps) + ': ' + JSON.stringify(counts));
+    } catch (err) { failed.push([err, 'the segment counts are']); }
+  }
+  if (failed.length && !readOk) throw failed[0][0];
+  failed.forEach(function (f) {
+    warn((f[0] && f[0].message ? f[0].message : String(f[0])) + ' - ' + f[1] + ' not published until this is fixed.');
+  });
   return stats;
 }
 
@@ -326,6 +378,57 @@ function parseTrimesterTable(rows, where) {
     var value = line[hc + 1];
     counts.push(isEmpty_(value) ? 0 : parseTotalCell(value, where + ', ' + name + ' trimester count'));
   }
+  return counts;
+}
+
+/** Reads the COMPETITION_TABLE area and returns { competitionId: count } for the segments it lists. */
+function readCompetitionTable_(table) {
+  var where = 'COMPETITION_TABLE ' + tableLabel_(table);
+  var address = String(table.range || '').trim();
+  if (!/^[A-Z]{1,3}([1-9][0-9]*)?:[A-Z]{1,3}([1-9][0-9]*)?$/i.test(address)) {
+    throw new Error(where + ': `range` must look like O:P or L1:P40.');
+  }
+  var sheet = openTab_(table.spreadsheetId, table.sheetName, where);
+  return parseCompetitionTable(sheet.getRange(address).getValues(), where);
+}
+
+/**
+ * The values of the COMPETITION_TABLE area -> { competitionId: count }.
+ * Finds the first cell reading "Segment" (or "Competition") that has a column to its right; every
+ * row below it, up to the first empty row or a "Total" row, must name exactly one of the seven
+ * segments (each at most once) and hold a whole-number count (empty = 0).
+ * Error messages never repeat a cell's content.
+ */
+function parseCompetitionTable(rows, where) {
+  where = where || 'COMPETITION_TABLE';
+  rows = Array.isArray(rows) ? rows : [];
+  var hr = -1, hc = -1;
+  for (var r = 0; r < rows.length && hr < 0; r++) {
+    var row = Array.isArray(rows[r]) ? rows[r] : [];
+    for (var c = 0; c + 1 < row.length; c++) {
+      if (/^(segments?|competitions?)$/i.test(String(row[c]).trim())) { hr = r; hc = c; break; }
+    }
+  }
+  if (hr < 0) throw new Error(where + ': no "Segment" header cell (with the counts in the column to its right) was found.');
+
+  var counts = {}, n = 0;
+  for (var i = hr + 1; i < rows.length; i++) {
+    var line = Array.isArray(rows[i]) ? rows[i] : [];
+    var label = isEmpty_(line[hc]) ? '' : String(line[hc]).trim();
+    if (!label || /^(grand )?totals?$/i.test(label)) break;
+    n++;
+    var ids = COMPETITION_IDS.filter(function (id) { return SEGMENT_NAME_PATTERNS[id].test(label); });
+    if (ids.length !== 1) {
+      throw new Error(where + ': row ' + n + ' under the "Segment" header ' +
+        (ids.length ? 'matches more than one segment' : 'is not one of the seven segment names') + '.');
+    }
+    if (Object.prototype.hasOwnProperty.call(counts, ids[0])) {
+      throw new Error(where + ': row ' + n + ' under the "Segment" header repeats a segment that is already listed.');
+    }
+    var value = line[hc + 1];
+    counts[ids[0]] = isEmpty_(value) ? 0 : parseTotalCell(value, where + ', count in row ' + n);
+  }
+  if (!n) throw new Error(where + ': there are no rows under the "Segment" header.');
   return counts;
 }
 
@@ -614,6 +717,7 @@ if (typeof module !== 'undefined' && module.exports) {
     buildStats: buildStats,
     parseTotalCell: parseTotalCell,
     parseTrimesterTable: parseTrimesterTable,
+    parseCompetitionTable: parseCompetitionTable,
     toPublicPayload: toPublicPayload
   };
 }
