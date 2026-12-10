@@ -82,12 +82,12 @@ var CONFIG = {
    * total is unaffected. When set, it replaces SOURCES for the segments it lists.
    *   spreadsheetId  The long ID in the sheet URL (the same as TOTAL_CELL when it is the same file)
    *   sheetName      The tab's name, exactly as written on the tab
-   *   range          The columns (or block) that contain the table, e.g. 'O:P' or 'L:P'
+   *   range          The columns (or block) that contain the table, e.g. 'I:J' or 'I1:J40'
    */
   COMPETITION_TABLE: {
     spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
     sheetName: 'Final Registration',
-    range: 'L:P'
+    range: 'I:J'
   },
 
   /**
@@ -386,7 +386,7 @@ function readCompetitionTable_(table) {
   var where = 'COMPETITION_TABLE ' + tableLabel_(table);
   var address = String(table.range || '').trim();
   if (!/^[A-Z]{1,3}([1-9][0-9]*)?:[A-Z]{1,3}([1-9][0-9]*)?$/i.test(address)) {
-    throw new Error(where + ': `range` must look like O:P or L1:P40.');
+    throw new Error(where + ': `range` must look like I:J or I1:J40.');
   }
   var sheet = openTab_(table.spreadsheetId, table.sheetName, where);
   return parseCompetitionTable(sheet.getRange(address).getValues(), where);

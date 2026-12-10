@@ -488,19 +488,19 @@ test('all three summaries together: only the configured cell and areas are read;
   const { sandbox, calls } = loadScript({
     rows: [['Secret Person', 'secret@example.com']],
     cells: { 'Final Registration!I8': 16 },
-    tables: { 'Final Registration!L:M': tableRows(), 'Final Registration!L:P': segRows(SEGMENTS.slice(0, 3)) }
+    tables: { 'Final Registration!L:M': tableRows(), 'Final Registration!I:J': segRows(SEGMENTS.slice(0, 3)) }
   });
   sandbox.CONFIG.SOURCES = [];
   sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', cell: 'I8' };
   sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:M' };
-  sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:P' };
+  sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'I:J' };
   const out = sandbox.doGet();
   const body = JSON.parse(out.text);
   assert.equal(body.ok, true);
   assert.equal(body.total, 16, 'TOTAL_CELL still sets the headline total');
   assert.deepEqual(body.trimesters, SAMPLE);
   assert.deepEqual(body.competitions, { 'soccer-bot': 5, 'line-following': 3, matlab: null, vlsi: null, 'nano-battlebot': 4, 'mobile-photography': null, 'circuit-design': null });
-  assert.deepEqual(calls.ranges, ['Final Registration!I8', 'Final Registration!L:M', 'Final Registration!L:P']);
+  assert.deepEqual(calls.ranges, ['Final Registration!I8', 'Final Registration!L:M', 'Final Registration!I:J']);
   assert.equal(calls.dataRanges, 0);
   assert.ok(!/secret|example\.com|999/i.test(out.text));
 });
@@ -509,12 +509,12 @@ test('a broken COMPETITION_TABLE only blanks the segment cards; total and chart 
   const { sandbox, calls } = loadScript({
     rows: [],
     cells: { 'Final Registration!I8': 16 },
-    tables: { 'Final Registration!L:M': tableRows(), 'Final Registration!L:P': [['Segment', 'Count'], ['Secret Person', 3]] }
+    tables: { 'Final Registration!L:M': tableRows(), 'Final Registration!I:J': [['Segment', 'Count'], ['Secret Person', 3]] }
   });
   sandbox.CONFIG.SOURCES = [];
   sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', cell: 'I8' };
   sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:M' };
-  sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:P' };
+  sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'I:J' };
   const body = JSON.parse(sandbox.doGet().text);
   assert.equal(body.total, 16);
   assert.deepEqual(body.trimesters, SAMPLE);
@@ -524,16 +524,16 @@ test('a broken COMPETITION_TABLE only blanks the segment cards; total and chart 
 });
 
 test('COMPETITION_TABLE alone: works, or reports unavailable when broken (never a bare 0)', () => {
-  const ok = loadScript({ rows: [], tables: { 'Final Registration!L:P': segRows() } });
+  const ok = loadScript({ rows: [], tables: { 'Final Registration!I:J': segRows() } });
   ok.sandbox.CONFIG.SOURCES = [];
-  ok.sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:P' };
+  ok.sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'I:J' };
   const body = JSON.parse(ok.sandbox.doGet().text);
   assert.equal(body.competitions.matlab, 9);
   assert.equal(body.total, 40, 'without TOTAL_CELL the total is the sum of the segments');
 
-  const bad = loadScript({ rows: [], tables: { 'Final Registration!L:P': [['nothing']] } });
+  const bad = loadScript({ rows: [], tables: { 'Final Registration!I:J': [['nothing']] } });
   bad.sandbox.CONFIG.SOURCES = [];
-  bad.sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:P' };
+  bad.sandbox.CONFIG.COMPETITION_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'I:J' };
   assert.deepEqual(JSON.parse(bad.sandbox.doGet().text), { ok: false, error: 'unavailable' });
 });
 

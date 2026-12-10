@@ -54,8 +54,8 @@ The Google account that will own the script needs at least **Viewer** access to 
    The script finds the header anywhere inside `range`, so the table can move up or down. Only the 12 counts are read
    out; an empty count is read as 0. When this is set it replaces the trimester counting from `SOURCES`.
 6. **Segment cards (one summary table).** In `CONFIG.COMPETITION_TABLE`, paste the same spreadsheet ID and check the
-   tab name and `range`. The template is set to tab **`Final Registration`**, columns **`L:P`** (so the table can sit
-   under the trimester table or a little to its right, e.g. in O:P). The table needs a header cell reading **`Segment`**
+   tab name and `range`. The template is set to tab **`Final Registration`**, columns **`I:J`** (under the total).
+   The table needs a header cell reading **`Segment`**
    (or `Competition`) with the counts in the column to its right, then one row per segment, in any order:
 
    | Segment | Count |
