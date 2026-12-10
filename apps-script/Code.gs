@@ -9,7 +9,8 @@
  * Output (GET /exec):
  *   { ok: true, version: 1, updatedAt: "<ISO time>",
  *     total: 123,                              // TOTAL_CELL if set, else the sum of the competition counts
- *     trimesters: [n1, n2, ... n12] | null,    // students per trimester (1st..12th); null = not connected yet
+ *     trimesters: [n1, n2, ... n12] | null,    // students per trimester (1st..12th), from TRIMESTER_TABLE if set,
+ *                                              // else counted from SOURCES; null = not connected yet
  *     competitions: { "soccer-bot": 12, ... } }// teams or people per competition; null = not connected yet
  *
  * Setup: see docs/SETUP.md. Edit CONFIG below, run debugRun() once to authorise
@@ -38,6 +39,30 @@ var CONFIG = {
     spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
     sheetName: 'Final Registration',
     cell: 'I8'
+  },
+
+  /**
+   * OPTIONAL - the "Registrations by trimester" chart on the website.
+   * Point it at a small summary table: a header cell reading "Trimester", the counts in the
+   * column to its right, then twelve rows 1st ... 12th, in order:
+   *     Trimester | Count
+   *     1st       | 0
+   *     2nd       | 3
+   *     ...       | ...
+   *     12th      | 0
+   * The "Trimester" header is searched for anywhere inside `range`, so the table may move up or
+   * down. Only the 12 counts are published. An empty count is read as 0. If the table can't be
+   * read, the chart says "Not reported yet" (debugRun prints why) and the total is unaffected.
+   * When set, it replaces any trimester counting from SOURCES. Leave spreadsheetId as the
+   * placeholder to skip it.
+   *   spreadsheetId  The long ID in the sheet URL (the same as TOTAL_CELL when it is the same file)
+   *   sheetName      The tab's name, exactly as written on the tab
+   *   range          The columns (or block) that contain the table, e.g. 'L:M' or 'L1:M40'
+   */
+  TRIMESTER_TABLE: {
+    spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
+    sheetName: 'Final Registration',
+    range: 'L:M'
   },
 
   /**
@@ -212,8 +237,8 @@ function isConnected_(spreadsheetId) {
 }
 
 /**
- * Reads every connected source (+ the TOTAL_CELL, if set). Sources still holding the placeholder ID
- * are skipped and reported as "not connected yet" (null), never as 0.
+ * Reads every connected source (+ the TOTAL_CELL and TRIMESTER_TABLE, if set). Sources still holding
+ * the placeholder ID are skipped and reported as "not connected yet" (null), never as 0.
  */
 function collectStats_(warn, info) {
   info = info || function () {};
@@ -224,13 +249,25 @@ function collectStats_(warn, info) {
   });
   var cell = CONFIG.TOTAL_CELL;
   var useCell = !!(cell && isConnected_(cell.spreadsheetId));
-  if (!sources.length && !useCell) {
-    throw new Error('Nothing is connected yet: set TOTAL_CELL.spreadsheetId and/or the spreadsheetId of a source.');
+  var table = CONFIG.TRIMESTER_TABLE;
+  var useTable = !!(table && isConnected_(table.spreadsheetId));
+  if (!sources.length && !useCell && !useTable) {
+    throw new Error('Nothing is connected yet: set TOTAL_CELL.spreadsheetId, TRIMESTER_TABLE.spreadsheetId and/or the spreadsheetId of a source.');
   }
   var stats = buildStats(sources, readSheetRows_, warn, info);
   if (useCell) {
     stats.total = readTotalCell_(cell);
     info('Total registrations read from ' + cellLabel_(cell) + ': ' + stats.total);
+  }
+  if (useTable) {
+    // A broken table only costs the chart ("Not reported yet"); the headline total stays online.
+    try {
+      stats.trimesters = readTrimesterTable_(table);
+      info('Trimester counts (1st..12th) read from ' + tableLabel_(table) + ': ' + stats.trimesters.join(', '));
+    } catch (err) {
+      if (!sources.length && !useCell) throw err; // nothing else to publish: fail loudly, never a bare 0
+      warn((err && err.message ? err.message : String(err)) + ' - the trimester chart is not published until this is fixed.');
+    }
   }
   return stats;
 }
@@ -239,14 +276,70 @@ function cellLabel_(cell) {
   return "'" + (cell.sheetName || '(first tab)') + "'!" + String(cell.cell || '').trim();
 }
 
+function tableLabel_(table) {
+  return "'" + (table.sheetName || '(first tab)') + "'!" + String(table.range || '').trim();
+}
+
+function openTab_(spreadsheetId, sheetName, where) {
+  var ss = SpreadsheetApp.openById(String(spreadsheetId).trim());
+  var sheet = sheetName ? ss.getSheetByName(sheetName) : ss.getSheets()[0];
+  if (!sheet) throw new Error(where + ': no tab with that name.');
+  return sheet;
+}
+
+/** Reads the TRIMESTER_TABLE area and returns its 12 counts (1st..12th). */
+function readTrimesterTable_(table) {
+  var where = 'TRIMESTER_TABLE ' + tableLabel_(table);
+  var address = String(table.range || '').trim();
+  if (!/^[A-Z]{1,3}([1-9][0-9]*)?:[A-Z]{1,3}([1-9][0-9]*)?$/i.test(address)) {
+    throw new Error(where + ': `range` must look like L:M or L1:M40.');
+  }
+  var sheet = openTab_(table.spreadsheetId, table.sheetName, where);
+  return parseTrimesterTable(sheet.getRange(address).getValues(), where);
+}
+
+/**
+ * The values of the TRIMESTER_TABLE area -> [count of 1st, ..., count of 12th].
+ * Finds the first cell reading "Trimester" that has a column to its right; the 12 rows below it
+ * must be the 1st to 12th trimester, in order, each with a whole-number count (empty = 0).
+ * Anything else in the area is ignored. Error messages never repeat a cell's content.
+ */
+function parseTrimesterTable(rows, where) {
+  where = where || 'TRIMESTER_TABLE';
+  rows = Array.isArray(rows) ? rows : [];
+  var hr = -1, hc = -1;
+  for (var r = 0; r < rows.length && hr < 0; r++) {
+    var row = Array.isArray(rows[r]) ? rows[r] : [];
+    for (var c = 0; c + 1 < row.length; c++) {
+      if (/^trimesters?$/i.test(String(row[c]).trim())) { hr = r; hc = c; break; }
+    }
+  }
+  if (hr < 0) throw new Error(where + ': no "Trimester" header cell (with the counts in the column to its right) was found.');
+
+  var counts = [];
+  for (var i = 0; i < TRIMESTER_COUNT; i++) {
+    var line = rows[hr + 1 + i], name = ordinal_(i + 1);
+    if (!Array.isArray(line) || parseTrimester(line[hc]) !== i + 1) {
+      throw new Error(where + ': row ' + (i + 1) + ' under the "Trimester" header must be the ' + name +
+        ' trimester (the table needs 1st to 12th, in order).');
+    }
+    var value = line[hc + 1];
+    counts.push(isEmpty_(value) ? 0 : parseTotalCell(value, where + ', ' + name + ' trimester count'));
+  }
+  return counts;
+}
+
+function ordinal_(n) {
+  var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
 /** Reads the single TOTAL_CELL and returns it as a whole number. */
 function readTotalCell_(cell) {
   var where = 'TOTAL_CELL ' + cellLabel_(cell);
   var address = String(cell.cell || '').trim();
   if (!/^[A-Z]{1,3}[1-9][0-9]*$/i.test(address)) throw new Error(where + ': `cell` must be one cell address, like I8.');
-  var ss = SpreadsheetApp.openById(cell.spreadsheetId.trim());
-  var sheet = cell.sheetName ? ss.getSheetByName(cell.sheetName) : ss.getSheets()[0];
-  if (!sheet) throw new Error(where + ': no tab with that name.');
+  var sheet = openTab_(cell.spreadsheetId, cell.sheetName, where);
   return parseTotalCell(sheet.getRange(address).getValue(), where);
 }
 
@@ -520,6 +613,7 @@ if (typeof module !== 'undefined' && module.exports) {
     findColumns: findColumns,
     buildStats: buildStats,
     parseTotalCell: parseTotalCell,
+    parseTrimesterTable: parseTrimesterTable,
     toPublicPayload: toPublicPayload
   };
 }

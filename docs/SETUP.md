@@ -40,7 +40,20 @@ The Google account that will own the script needs at least **Viewer** access to 
    Only that one cell is read. It must hold a whole number, such as a `COUNTA` or `SUM` formula.
    You can connect just this first: the website then shows the total, and the competition and trimester sections
    say *Not reported yet* until their sheets are connected.
-5. Edit the `CONFIG.SOURCES` block at the top of `Code.gs` (one entry per competition sheet; an entry left with
+5. **Trimester chart (one summary table).** In `CONFIG.TRIMESTER_TABLE`, paste the same spreadsheet ID and check the
+   tab name and `range`. The template is set to tab **`Final Registration`**, columns **`L:M`**. The table needs a header
+   cell reading **`Trimester`** with the counts in the column to its right, then twelve rows `1st` … `12th` in order:
+
+   | Trimester | Count |
+   |---|---|
+   | 1st | 0 |
+   | 2nd | 3 |
+   | … | … |
+   | 12th | 0 |
+
+   The script finds the header anywhere inside `range`, so the table can move up or down. Only the 12 counts are read
+   out; an empty count is read as 0. When this is set it replaces the trimester counting from `SOURCES`.
+6. Edit the `CONFIG.SOURCES` block at the top of `Code.gs` (one entry per competition sheet; an entry left with
    `PASTE_SPREADSHEET_ID_HERE` is simply skipped and shown as *Not reported yet*):
    - **One sheet per competition** (the default template): fill in `spreadsheetId` (and `sheetName` if needed) for each of the seven entries.
      Each entry is labelled with its official title — e.g. *Circuit Master (Circuit Solving)* uses the internal id `circuit-design`.
@@ -116,7 +129,7 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 
 - **Total registrations** = the number in `TOTAL_CELL` (e.g. *Final Registration* → `I8`) when it is set. Otherwise it is the sum of the seven competition counts: one per **team** (team competitions) or per **participant** (individual competitions), so one person in two competitions adds two registrations.
 - **Share** on each competition card = that competition's count as a percentage of all competition counts shown, so the cards add up to 100% even if `TOTAL_CELL` counts differently.
-- **Students** (and the trimester chart) = every student named in the trimester column(s). If you configure `idColumns`, a student in several competitions is counted **once**; otherwise each appearance counts.
+- **Students** (and the trimester chart) = the 12 counts of `TRIMESTER_TABLE` when it is set (the *Students* figure under the total is their sum). Otherwise, every student named in the trimester column(s). If you configure `idColumns`, a student in several competitions is counted **once**; otherwise each appearance counts.
 - Rows that are completely blank are ignored; rows whose trimester isn't a number 1–12 still count as a registration but not in the trimester chart.
 - Whether a competition counts *teams* or *participants* is set per competition in `js/config.js` (`unit`). The defaults are a guess — **please confirm them.**
 - Official titles (*Rob Kicks*, *Circuit Master*…), the display order and the prize pool (`PRIZE_POOL`) are also set in `js/config.js`.
@@ -131,5 +144,6 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 | Browser console shows a CORS error | Deployment access isn't **Anyone**, or you're using the `/dev` URL instead of `/exec` |
 | A competition shows `—` / *Not reported yet* | Its sheet isn't connected yet (`spreadsheetId` still `PASTE_…`), or the ids in `Code.gs` and `js/config.js` differ (`npm test` checks this) |
 | Script returns `{"ok":false}` after setting `TOTAL_CELL` | Run `debugRun`: it says if the tab name is wrong, the cell is empty or not a whole number, or the number is implausibly large (wrong cell) |
+| Script returns `{"ok":false}` after setting `TRIMESTER_TABLE` | Run `debugRun`: it says if the tab name or `range` is wrong, no `Trimester` header was found, the rows aren't 1st–12th in order, or a count isn't a whole number |
 | Trimester chart is all zeros | No trimester header matched — run `debugRun` and read the warnings |
 | New registrations appear after ~1 minute | Normal: the script caches for 20 s and the page polls every 30 s (`CACHE_SECONDS`, `REFRESH_SECONDS`) |

@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 // Code.gs is plain JS; load it as a CommonJS module the way the tests expect.
 const gs = require(path.join(root, 'apps-script', 'Code.gs'));
-const { parseTrimester, findColumns, buildStats, toPublicPayload, parseTotalCell, COMPETITION_IDS } = gs;
+const { parseTrimester, findColumns, buildStats, toPublicPayload, parseTotalCell, parseTrimesterTable, COMPETITION_IDS } = gs;
 
 const sheet = (name, rows) => ({ name, rows });
 const reader = (map) => (source) => map[source.name];
@@ -170,16 +170,16 @@ test('competition ids in js/config.js match apps-script/Code.gs', () => {
 // ---------------------------------------------------------------------------
 // Web-app entry point (doGet), run against mocks of the Apps Script services.
 // ---------------------------------------------------------------------------
-function loadScript({ rows, cells = {}, cacheStore = {}, lockOk = true }) {
-  const calls = { opens: 0, puts: [], released: 0, logs: [], ranges: [], dataRanges: 0 };
-  // `cells` maps "Tab!A1" -> value, for the TOTAL_CELL.
+function loadScript({ rows, cells = {}, tables = {}, cacheStore = {}, lockOk = true }) {
+  const calls = { opens: 0, puts: [], released: 0, logs: [], warns: [], ranges: [], dataRanges: 0 };
+  // `cells` maps "Tab!A1" -> value, for the TOTAL_CELL; `tables` maps "Tab!L:M" -> rows, for the TRIMESTER_TABLE.
   const sheetFor = (tab) => ({
     getDataRange: () => { calls.dataRanges++; return { getValues: () => rows }; },
-    getRange: (a) => { calls.ranges.push(tab + '!' + a); return { getValue: () => cells[tab + '!' + a] }; }
+    getRange: (a) => { calls.ranges.push(tab + '!' + a); return { getValue: () => cells[tab + '!' + a], getValues: () => tables[tab + '!' + a] }; }
   });
-  const hasTab = (tab) => Object.keys(cells).some((k) => k.startsWith(tab + '!'));
+  const hasTab = (tab) => Object.keys(cells).concat(Object.keys(tables)).some((k) => k.startsWith(tab + '!'));
   const sandbox = {
-    console: { error: (m) => calls.logs.push(String(m)), warn: () => {}, log: () => {} },
+    console: { error: (m) => calls.logs.push(String(m)), warn: (m) => calls.warns.push(String(m)), log: () => {} },
     CacheService: { getScriptCache: () => ({ get: (k) => cacheStore[k] || null, put: (k, v, ttl) => { cacheStore[k] = v; calls.puts.push([k, ttl]); } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => lockOk, releaseLock: () => { calls.released++; } }) },
     ContentService: { MimeType: { JSON: 'JSON' }, createTextOutput: (t) => ({ text: t, setMimeType(m) { this.mime = m; return this; } }) },
@@ -319,4 +319,118 @@ test('toPublicPayload is an allowlist: only whole-number counts (or null) can le
   assert.equal(toPublicPayload({ total: 1712345678, competitions: { matlab: 3 } }).total, 3);
   // Trimesters that are not a list are "not reported" (null), not invented zeros.
   assert.equal(toPublicPayload({ trimesters: 'Secret' }).trimesters, null);
+});
+
+// ---------------------------------------------------------------------------
+// TRIMESTER_TABLE: a "Trimester | Count" summary table (1st..12th) on one tab.
+// ---------------------------------------------------------------------------
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'];
+const SAMPLE = [0, 3, 0, 0, 2, 1, 2, 1, 0, 2, 1, 0];
+// What getRange('L:M').getValues() returns: blank rows above, the table, other content below.
+const tableRows = (counts = SAMPLE, top = 2) => [
+  ...Array.from({ length: top }, () => ['', '']),
+  ['Trimester', 'Count'],
+  ...ORD.map((o, i) => [o, counts[i]]),
+  ['', ''],
+  ['Secret Person', 'secret@example.com']
+];
+
+test('parseTrimesterTable finds the table wherever it sits and ignores everything else', () => {
+  assert.deepEqual(parseTrimesterTable(tableRows()), SAMPLE);
+  assert.deepEqual(parseTrimesterTable(tableRows(SAMPLE, 0)), SAMPLE);
+  assert.deepEqual(parseTrimesterTable(tableRows(SAMPLE, 30)), SAMPLE);
+  // header in the second column of a wider block, numbers typed as text, blanks read as 0
+  const wide = [['x', 'Trimesters', 'Students'], ...ORD.map((o, i) => ['', i + 1, i === 4 ? '' : String(i)])];
+  assert.deepEqual(parseTrimesterTable(wide), [0, 1, 2, 3, 0, 5, 6, 7, 8, 9, 10, 11]);
+});
+
+test('parseTrimesterTable fails loudly on a broken table, never echoing a cell', () => {
+  const noHeader = tableRows().map((r) => (r[0] === 'Trimester' ? ['Year', 'Count'] : r));
+  assert.throws(() => parseTrimesterTable(noHeader), /no "Trimester" header/);
+  const swapped = tableRows(); [swapped[4], swapped[5]] = [swapped[5], swapped[4]];
+  assert.throws(() => parseTrimesterTable(swapped), /row 2 under the "Trimester" header must be the 2nd trimester/);
+  const short = tableRows().slice(0, 10);
+  assert.throws(() => parseTrimesterTable(short), /must be the 8th trimester/);
+  for (const bad of ['Secret Person', 2.5, -1, 1712345678]) {
+    const rows = tableRows(); rows[5][1] = bad;
+    assert.throws(() => parseTrimesterTable(rows, 'T'), (e) => /T, 3rd trimester count/.test(e.message) && !/secret/i.test(e.message), String(bad));
+  }
+});
+
+test('TRIMESTER_TABLE + TOTAL_CELL: only that cell and that table are read; only counts leave', () => {
+  const { sandbox, calls } = loadScript({
+    rows: [['Secret Person', 'secret@example.com']],
+    cells: { 'Final Registration!I8': 16 },
+    tables: { 'Final Registration!L:M': tableRows() }
+  });
+  sandbox.CONFIG.SOURCES = [];
+  sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', cell: 'I8' };
+  sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:M' };
+  const out = sandbox.doGet();
+  const body = JSON.parse(out.text);
+  assert.equal(body.ok, true);
+  assert.equal(body.total, 16);
+  assert.deepEqual(body.trimesters, SAMPLE);
+  assert.ok(Object.values(body.competitions).every((v) => v === null));
+  assert.deepEqual(calls.ranges, ['Final Registration!I8', 'Final Registration!L:M']);
+  assert.equal(calls.dataRanges, 0, 'no whole-sheet read');
+  assert.ok(!/secret|example\.com/i.test(out.text));
+});
+
+test('TRIMESTER_TABLE alone is enough to run, and replaces trimesters counted from SOURCES', () => {
+  const { sandbox } = loadScript({ rows: [['Trimester'], ['4']], tables: { 'Final Registration!L1:M40': tableRows() } });
+  sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L1:M40' };
+  let body = JSON.parse(sandbox.doGet().text);
+  assert.deepEqual(body.trimesters, SAMPLE, 'table wins over the source column');
+  assert.equal(body.competitions.matlab, 1, 'competition counts still come from SOURCES');
+
+  const only = loadScript({ rows: [], tables: { 'Final Registration!L:M': tableRows() } });
+  only.sandbox.CONFIG.SOURCES = [];
+  only.sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:M' };
+  body = JSON.parse(only.sandbox.doGet().text);
+  assert.equal(body.ok, true);
+  assert.deepEqual(body.trimesters, SAMPLE);
+  assert.equal(body.total, 0, 'no TOTAL_CELL and no competitions: total falls back to the (empty) sum');
+});
+
+test('a broken TRIMESTER_TABLE only hides the chart: the total stays online and the reason is logged', () => {
+  const { sandbox, calls } = loadScript({
+    rows: [],
+    cells: { 'Final Registration!I8': 16 },
+    tables: { 'Final Registration!L:M': [['nothing here'], ['Secret Person', 'secret@example.com']] }
+  });
+  sandbox.CONFIG.SOURCES = [];
+  sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', cell: 'I8' };
+  sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:M' };
+  const out = sandbox.doGet();
+  const body = JSON.parse(out.text);
+  assert.equal(body.ok, true);
+  assert.equal(body.total, 16);
+  assert.equal(body.trimesters, null, 'chart says "Not reported yet"');
+  assert.ok(calls.warns.some((l) => /'Final Registration'!L:M: no "Trimester" header.*not published/.test(l)), calls.warns.join('\n'));
+  assert.ok(!/secret/i.test(out.text + calls.warns.join(' ')));
+
+  for (const [table, reason] of [
+    [{ spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L' }, /`range` must look like L:M/],
+    [{ spreadsheetId: 'SHEET', sheetName: 'Nope', range: 'L:M' }, /'Nope'!L:M: no tab with that name/]
+  ]) {
+    sandbox.CONFIG.TRIMESTER_TABLE = table;
+    sandbox.CacheService.getScriptCache().put('eee-day-stats-v1', '', 0); // expire the cached answer
+    assert.equal(JSON.parse(sandbox.doGet().text).total, 16);
+    assert.ok(calls.warns.some((l) => reason.test(l)), String(reason));
+  }
+});
+
+test('TRIMESTER_TABLE alone, but broken: nothing valid to publish, so the endpoint reports unavailable', () => {
+  const { sandbox, calls } = loadScript({ rows: [], tables: { 'Final Registration!L:M': [['nothing here']] } });
+  sandbox.CONFIG.SOURCES = [];
+  sandbox.CONFIG.TRIMESTER_TABLE = { spreadsheetId: 'SHEET', sheetName: 'Final Registration', range: 'L:M' };
+  assert.deepEqual(JSON.parse(sandbox.doGet().text), { ok: false, error: 'unavailable' });
+  assert.ok(calls.logs.some((l) => /no "Trimester" header/.test(l)));
+  assert.equal(calls.puts.length, 0);
+});
+
+test('the repository never contains the real spreadsheet ID', () => {
+  assert.match(gs.CONFIG.TOTAL_CELL.spreadsheetId, /^PASTE_/);
+  assert.match(gs.CONFIG.TRIMESTER_TABLE.spreadsheetId, /^PASTE_/);
 });
