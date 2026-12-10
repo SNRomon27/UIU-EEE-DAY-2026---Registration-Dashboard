@@ -413,6 +413,7 @@ body[data-state="loading"] .comp__count b { opacity: 0.35; }
   .comp__count span { font-size: 13.5px; }
   .meter { grid-area: meter; }
   .comp__share { grid-area: share; margin-top: -4px; }
+  .comp__body:has(> .comp__share[hidden]) { grid-template-areas: "head count" "meter meter"; } /* no empty row under the bar */
   .comp__name { font-size: 14px; }
   .section__head { align-items: flex-start; }
 }

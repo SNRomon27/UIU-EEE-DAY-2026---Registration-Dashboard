@@ -148,10 +148,10 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 ## Keeping the numbers honest — definitions
 
 - **Total registrations** = the number in `TOTAL_CELL` (e.g. *Final Registration* → `I8`) when it is set. Otherwise it is the sum of the seven competition counts: one per **team** (team competitions) or per **participant** (individual competitions), so one person in two competitions adds two registrations.
-- **Share** on each competition card = that competition's count as a percentage of all competition counts shown, so the cards add up to 100% even if `TOTAL_CELL` counts differently.
+- **Each segment card** shows only that segment's count (teams or participants). Its bar is relative to the most popular segment.
 - **Trimester chart** = the 12 counts of `TRIMESTER_TABLE` when it is set. Otherwise, every student named in the trimester column(s). If you configure `idColumns`, a student in several competitions is counted **once**; otherwise each appearance counts.
 - Rows that are completely blank are ignored; rows whose trimester isn't a number 1–12 still count as a registration but not in the trimester chart.
-- Whether a competition counts *teams* or *participants* is set per competition in `js/config.js` (`unit`). The defaults are a guess — **please confirm them.**
+- Whether a competition counts *teams* or *participants* is set per competition in `js/config.js` (`unit`): Rob Kicks, Line Follower Robot, Nano Bot Warzone, VLSI Champs and MATLAB: Simulate & Innovate are **team** competitions; Circuit Master and Frame & Focus are **individual** (participants).
 - Official titles (*Rob Kicks*, *Circuit Master*…), the display order and the prize pool (`PRIZE_POOL`) are also set in `js/config.js`.
   Rename titles freely, but don't change an `id` — it links the card to the script's counts.
 

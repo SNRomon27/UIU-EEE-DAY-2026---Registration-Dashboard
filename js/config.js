@@ -46,8 +46,8 @@ window.DASHBOARD_CONFIG = {
     { id: 'line-following', title: 'Line Follower Robot', name: 'Line Following Race', unit: 'teams', icon: 'route' },
     { id: 'nano-battlebot', title: 'Nano Bot Warzone', name: 'Nano Battlebot Competition', unit: 'teams', icon: 'bot' },
     { id: 'vlsi', title: 'VLSI Champs', name: 'VLSI Design Competition', unit: 'teams', icon: 'chip' },
-    { id: 'matlab', title: 'MATLAB: Simulate & Innovate', name: 'MATLAB Competition', unit: 'participants', icon: 'matrix' },
-    { id: 'circuit-design', title: 'Circuit Master', name: 'Circuit Solving Competition', unit: 'teams', icon: 'circuit' },
+    { id: 'matlab', title: 'MATLAB: Simulate & Innovate', name: 'MATLAB Competition', unit: 'teams', icon: 'matrix' },
+    { id: 'circuit-design', title: 'Circuit Master', name: 'Circuit Solving Competition', unit: 'participants', icon: 'circuit' },
     { id: 'mobile-photography', title: 'Frame & Focus', name: 'Mobile Photography Competition', unit: 'participants', icon: 'phone' }
   ]
 };

@@ -267,9 +267,6 @@
   function renderCompetitions(counts, animate) {
     var known = CFG.COMPETITIONS.map(function (c) { return counts[c.id]; }).filter(function (v) { return v !== null; });
     var max = known.length ? Math.max.apply(null, known) : 0;
-    // Shares are of the competition counts themselves, so they add up to 100% even when the headline
-    // total comes from a separate cell (TOTAL_CELL in the Apps Script) that may count differently.
-    var entries = known.reduce(function (a, b) { return a + b; }, 0);
     var leaders = known.filter(function (v) { return v === max; }).length;
 
     CFG.COMPETITIONS.forEach(function (c) {
@@ -279,13 +276,15 @@
         el.unit.textContent = '';
         el.fill.style.width = '0%';
         el.share.textContent = 'Not reported yet';
+        el.share.hidden = false;
         el.meter.setAttribute('aria-label', compLabel(c) + ': not reported yet');
         el.tag.hidden = true;
         return;
       }
       el.unit.textContent = unitLabel(c.unit, v);
       el.fill.style.width = (max > 0 ? (v / max) * 100 : 0).toFixed(1) + '%';
-      el.share.textContent = entries > 0 ? pct(v, entries) + ' of all competition entries' : 'No registrations yet';
+      el.share.textContent = ''; // each card shows only its own count of teams / participants
+      el.share.hidden = true;
       el.meter.setAttribute('aria-label', compLabel(c) + ': ' + nf.format(v) + ' ' + unitLabel(c.unit, v) + ', compared with the most popular competition');
       el.tag.hidden = !(max > 0 && leaders === 1 && v === max);
     });
