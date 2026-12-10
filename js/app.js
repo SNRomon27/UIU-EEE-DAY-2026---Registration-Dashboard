@@ -199,7 +199,6 @@
     if (missing) vals = triCols.map(function () { return 0; });
     var max = Math.max.apply(null, vals.concat(1));
     var sum = vals.reduce(function (a, b) { return a + b; }, 0);
-    var topIdx = -1, topVal = 0;
 
     vals.forEach(function (v, i) {
       var li = triCols[i];
@@ -210,14 +209,11 @@
       li.dataset.v = String(v);
       li.setAttribute('aria-label', missing ? ordinal(i + 1) + ' trimester: not reported yet'
         : ordinal(i + 1) + ' trimester: ' + nf.format(v) + ' ' + plural(v, 'student', 'students') + ', ' + pct(v, sum) + ' of all students');
-      if (v > topVal) { topVal = v; topIdx = i; }
     });
 
-    $('tri-sub').textContent = missing
-      ? 'Not reported yet: appears once the registration sheets are connected'
-      : sum === 0
-      ? 'No registrations yet, 1st to 12th trimester'
-      : nf.format(sum) + ' ' + plural(sum, 'student', 'students') + ' registered · most from the ' + ordinal(topIdx + 1) + ' trimester (' + nf.format(topVal) + ')';
+    // Subtitle only while the data isn't connected; with data, the chart speaks for itself.
+    $('tri-sub').textContent = missing ? 'Not reported yet: appears once the registration sheets are connected' : '';
+    $('tri-sub').hidden = !missing;
 
     var tbody = $('tri-tbody');
     tbody.textContent = '';
