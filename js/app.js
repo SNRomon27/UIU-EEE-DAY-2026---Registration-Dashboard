@@ -309,9 +309,6 @@
   }
 
   function renderAside(data) {
-    var students = data.trimesters ? data.trimesters.reduce(function (a, b) { return a + b; }, 0) : 0;
-    $('stat-students').textContent = nf.format(students);
-    $('stat-students-wrap').hidden = students === 0; // no trimester columns configured => don't show a misleading 0
     $('stat-comps').textContent = String(CFG.COMPETITIONS.length);
   }
 

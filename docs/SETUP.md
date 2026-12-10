@@ -129,7 +129,7 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 
 - **Total registrations** = the number in `TOTAL_CELL` (e.g. *Final Registration* → `I8`) when it is set. Otherwise it is the sum of the seven competition counts: one per **team** (team competitions) or per **participant** (individual competitions), so one person in two competitions adds two registrations.
 - **Share** on each competition card = that competition's count as a percentage of all competition counts shown, so the cards add up to 100% even if `TOTAL_CELL` counts differently.
-- **Students** (and the trimester chart) = the 12 counts of `TRIMESTER_TABLE` when it is set (the *Students* figure under the total is their sum). Otherwise, every student named in the trimester column(s). If you configure `idColumns`, a student in several competitions is counted **once**; otherwise each appearance counts.
+- **Trimester chart** = the 12 counts of `TRIMESTER_TABLE` when it is set. Otherwise, every student named in the trimester column(s). If you configure `idColumns`, a student in several competitions is counted **once**; otherwise each appearance counts.
 - Rows that are completely blank are ignored; rows whose trimester isn't a number 1–12 still count as a registration but not in the trimester chart.
 - Whether a competition counts *teams* or *participants* is set per competition in `js/config.js` (`unit`). The defaults are a guess — **please confirm them.**
 - Official titles (*Rob Kicks*, *Circuit Master*…), the display order and the prize pool (`PRIZE_POOL`) are also set in `js/config.js`.
