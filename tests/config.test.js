@@ -1,0 +1,40 @@
+'use strict';
+// Checks the links in js/config.js before they are published: run with `npm test`.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const sandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, 'js', 'config.js'), 'utf8'), sandbox);
+const CFG = sandbox.window.DASHBOARD_CONFIG;
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('DATA_URL is empty (preview) or an Apps Script web app /exec URL', () => {
+  const url = CFG.DATA_URL;
+  assert.equal(typeof url, 'string');
+  if (url === '') return;
+  assert.equal(url, url.trim(), 'DATA_URL has spaces around it');
+  assert.match(url, /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/,
+    'DATA_URL must be the web app URL from Deploy → Manage deployments: https://script.google.com/macros/s/…/exec ' +
+    '(not the /dev test URL, and nothing after /exec)');
+});
+
+test('the page security policy allows Apps Script and nothing else to be fetched', () => {
+  const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1];
+  assert.ok(csp, 'index.html has no Content-Security-Policy meta tag');
+  const connect = (csp.match(/connect-src ([^;]+)/) || [])[1] || '';
+  assert.deepEqual(connect.trim().split(/\s+/).sort(),
+    ['https://script.google.com', 'https://script.googleusercontent.com']);
+  assert.match(csp, /default-src 'none'/);
+  assert.match(csp, /script-src 'self'(;|$)/);
+});
+
+test('INFO_URL is empty or an https link', () => {
+  const url = CFG.INFO_URL;
+  assert.equal(typeof url, 'string');
+  if (url === '') return;
+  assert.equal(new URL(url).protocol, 'https:', 'INFO_URL must start with https://');
+});

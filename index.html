@@ -3,13 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>UIU EEE Day 2026 · Live Registration Dashboard</title>
+  <!-- Security: the browser may only load this site's own files, and may only fetch the numbers from
+       Google Apps Script (script.google.com, which redirects to script.googleusercontent.com). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>UIU EEE DAY 2026 || Live Registrations</title>
   <meta name="description" content="Live registration statistics for UIU EEE Day 2026 (26 December 2026): total registrations, trimester-wise turnout, competition-wise sign-ups and a BDT 55K prize pool.">
   <meta name="theme-color" content="#002e3d">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="UIU EEE Day 2026 · Live Registration Dashboard">
+  <meta property="og:title" content="UIU EEE DAY 2026 || Live Registrations">
   <meta property="og:description" content="Countdown, total registrations and competition-wise sign-ups, updated live. Total prize pool BDT 55K.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="data:,"><!-- no tab icon (also stops the browser asking for /favicon.ico) -->
   <link rel="preload" href="assets/fonts/saira-condensed-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
@@ -20,12 +24,12 @@
   <header class="topbar">
     <div class="wrap topbar__inner">
       <a class="brand" href="./" aria-label="UIU EEE Day 2026 dashboard home">
-        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f96a29"/><stop offset="1" stop-color="#e81a1e"/></linearGradient></defs><rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1.5"/><path d="M18 5 9.5 18H15l-1.5 9L22.5 14H17z" fill="url(#bolt)"/></svg>
+        <img class="brand__logo" src="assets/eee-day-logo.webp" width="121" height="48" alt="">
         <span class="brand__text">UIU <b>EEE Day</b> 2026</span>
       </a>
       <div class="pill" id="status" data-state="loading" role="status">
         <span class="pill__dot" aria-hidden="true"></span>
-        <span id="status-text">Connecting…</span>
+        <span id="status-text"><span id="status-main">Connecting</span><span class="pill__more" id="status-more">…</span></span>
       </div>
     </div>
   </header>
@@ -139,6 +143,10 @@
           <h2 id="comp-title" class="slashes">Registrations by competition</h2>
           <p class="section__sub">Teams or individual participants, as each competition requires</p>
         </div>
+        <a class="btn btn--ghost" id="info-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          Rule books &amp; registration<svg class="icon--ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg>
+          <span class="sr-only">(opens in a new tab)</span>
+        </a>
       </div>
       <ul class="comps" id="comps" role="list"></ul>
     </section>

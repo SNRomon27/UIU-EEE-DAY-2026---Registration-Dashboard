@@ -27,7 +27,8 @@ Google Sheets (private)          Google Apps Script (yours)              Static 
 
 - **Privacy by design.** The sheets are never published. The script returns only counts — built by an allowlist that can carry nothing but whole numbers — so participants' personal information cannot reach the public page, not even in the browser's network tab.
 - **No backend to run, no build step, no third-party requests** (the font is self-hosted). Plain HTML/CSS/JS.
-- **Resilient.** If a refresh fails, the last numbers stay on screen and a status pill shows *Reconnecting*; polling pauses in background tabs and backs off on errors. The last good numbers are cached for an instant repeat visit.
+- **Locked down.** A Content Security Policy lets the page load only its own files and fetch only from Google Apps Script, so injected third-party code is refused by the browser.
+- **Resilient.** If a refresh fails, the last numbers stay on screen and a status pill shows *Retrying*; polling pauses in background tabs and backs off on errors. The last good numbers are cached for an instant repeat visit.
 
 ## Repository layout
 
@@ -37,10 +38,10 @@ css/styles.css          design system taken from the poster (petrol/teal, gold t
 js/config.js            ← site settings: DATA_URL, event date, prize pool, competitions & official titles
 js/app.js               fetching, validation, polling, countdown, charts
 js/demo-data.js         made-up numbers for the labelled preview mode
-assets/                 poster (+ 1200 px copy for phones), fallback, favicon, self-hosted fonts
+assets/                 poster (+ 1200 px copy for phones), fallback, event logo, self-hosted fonts
 apps-script/Code.gs     the stats endpoint (paste into script.google.com)
 tests/                  unit tests for the endpoint and config consistency
-.github/workflows/      test + GitHub Pages deployment
+.github/workflows/      runs the tests after every push
 docs/SETUP.md           step-by-step setup & troubleshooting
 docs/SECURITY.md        why the sheets stay private, options compared, organiser checklist
 ```
@@ -49,7 +50,7 @@ docs/SECURITY.md        why the sheets stay private, options compared, organiser
 
 ```bash
 npm run serve        # then open http://localhost:8080  (add ?demo to force preview data)
-npm test             # 17 tests; no dependencies to install (tested on Node 22)
+npm test             # 20 tests; no dependencies to install (tested on Node 22)
 ```
 
 ## Customising
@@ -64,4 +65,4 @@ If you add or rename a competition, change its `id` in **both** `js/config.js` a
 
 Semantic landmarks, skip link, keyboard-focusable chart columns with the same tooltip as hover, a table view of the chart,
 WCAG AA contrast (lowest text ratio 4.98 : 1), `prefers-reduced-motion` respected, no horizontal scroll from 320 px to 1920 px.
-The site itself is about 110 KB (≈ 72 KB transferred with gzip); the poster adds 123 KB on phones and 284 KB on desktop.
+The site itself is about 139 KB (≈ 100 KB transferred with gzip); the poster adds 123 KB on phones and 284 KB on desktop.

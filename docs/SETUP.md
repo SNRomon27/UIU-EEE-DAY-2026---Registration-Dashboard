@@ -78,15 +78,19 @@ To replace it, overwrite **both** files (keep the names). If the image ever fail
 
 ## 3 · Publish a public link
 
-### Option A — GitHub Pages (workflow included)
+### Option A — GitHub Pages (free; same setup as the information site)
 
-1. Merge your work into `main`.
-2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-3. The workflow in `.github/workflows/pages.yml` runs the tests and publishes only `index.html`, `css/`, `js/` and `assets/`.
-   Your link is `https://<owner>.github.io/<repo>/` (shown in the workflow run and in Settings → Pages).
+1. **Make the repository public**: *Settings → General → Danger Zone → Change visibility*. On a free GitHub plan,
+   Pages only works for public repositories. Nothing here is secret: the spreadsheet IDs live only in the Apps Script
+   editor, and the `/exec` URL returns nothing but totals (see "What is public" below).
+2. *Settings → Pages → Build and deployment*:
+   **Source:** Deploy from a branch · **Branch:** `claude/eloquent-bohr-dy78p7` · **Folder:** `/ (root)` → **Save**.
+3. After about a minute the dashboard is live at
+   `https://snromon27.github.io/UIU-EEE-DAY-2026---Registration-Dashboard/` (also shown in *Settings → Pages*).
+   Every later commit to that branch republishes it.
 
-> **Private repository?** GitHub Pages from a private repo needs a paid GitHub plan (Pro/Team/Enterprise). On a free plan,
-> either make the repository public (it contains no secrets — see "What is public" below) or use Option B.
+GitHub Actions also runs `npm test` after every push (*Actions → Tests*). A red ✗ means something in `js/config.js`
+or `apps-script/Code.gs` needs fixing; it does not stop the site from publishing.
 
 ### Option B — Netlify, Cloudflare Pages, Vercel…
 
@@ -97,7 +101,7 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 
 | | |
 |---|---|
-| Public | the website files, the totals returned by the script, and the script's URL |
+| Public | everything in this repository (once it is public), the totals returned by the script, and the script's URL |
 | Private | the Google Sheets and every participant detail in them; the script source/IDs (if you keep them in the Apps Script editor) |
 
 ## Keeping the numbers honest — definitions

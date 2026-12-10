@@ -6,6 +6,7 @@ window.DASHBOARD_CONFIG = {
   /**
    * URL of the deployed Google Apps Script web app (ends in /exec).
    * See docs/SETUP.md. While this is empty the page shows clearly-labelled PREVIEW data.
+   * Must be a script.google.com address: the page's security policy (index.html) blocks any other host.
    */
   DATA_URL: '',
 
@@ -22,6 +23,9 @@ window.DASHBOARD_CONFIG = {
 
   /** Shown in the overview next to the total. Leave '' to hide the prize card. */
   PRIZE_POOL: 'BDT 55K',
+
+  /** The information site (rule books and registration forms). Leave '' to hide its buttons. */
+  INFO_URL: 'https://snromon27.github.io/UIU-EEE-DAY-2026---Informations/',
 
   /**
    * The poster itself is assets/poster.jpg (+ assets/poster-1200.jpg for phones), referenced in

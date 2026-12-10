@@ -113,6 +113,14 @@
     $('prize-sub').textContent = 'Across ' + CFG.COMPETITIONS.length + ' competitions';
   }
 
+  /** Button to the information site (rule books and forms). Only https:// links are used. */
+  function setupInfoLink() {
+    var a = $('info-link'), url = String(CFG.INFO_URL || '').trim();
+    try {
+      if (url && new URL(url).protocol === 'https:') { a.href = url; a.hidden = false; }
+    } catch (e) { /* invalid link: keep the button hidden */ }
+  }
+
   function setupEventDate() {
     try {
       var d = new Date(CFG.EVENT.start), tz = CFG.EVENT.timeZone;
@@ -318,13 +326,15 @@
 
   /* --- status pill + error banner --- */
   function renderStatus() {
-    var pill = $('status'), text = $('status-text'), s, t;
-    if (demoMode) { s = 'demo'; t = 'Preview data'; }
-    else if (!state.syncedAt) { s = state.failures ? 'stale' : 'loading'; t = state.failures ? 'Can’t connect · retrying' : 'Connecting…'; }
-    else if (state.failures > 0) { s = 'stale'; t = 'Reconnecting · last update ' + relTime(Date.now() - state.syncedAt); }
-    else { s = 'live'; t = 'Live · updated ' + relTime(Date.now() - state.syncedAt); }
+    // t = short state (always shown); d = detail (hidden on phones, see .pill__more)
+    var pill = $('status'), main = $('status-main'), more = $('status-more'), s, t, d = '';
+    if (demoMode) { s = 'demo'; t = 'Preview'; d = ' data'; }
+    else if (!state.syncedAt) { s = state.failures ? 'stale' : 'loading'; t = state.failures ? 'Retrying' : 'Connecting'; d = state.failures ? ' · can’t connect yet' : '…'; }
+    else if (state.failures > 0) { s = 'stale'; t = 'Retrying'; d = ' · last update ' + relTime(Date.now() - state.syncedAt); }
+    else { s = 'live'; t = 'Live'; d = ' · updated ' + relTime(Date.now() - state.syncedAt); }
     if (pill.dataset.state !== s) pill.dataset.state = s;
-    if (text.textContent !== t) text.textContent = t;
+    if (main.textContent !== t) main.textContent = t;
+    if (more.textContent !== d) more.textContent = d;
 
     $('demo-banner').hidden = !demoMode;
     var showError = !demoMode && (state.failures >= 2 || (state.failures >= 1 && !state.data));
@@ -462,6 +472,7 @@
     $('refresh-s').textContent = String(CFG.REFRESH_SECONDS);
     setupPoster();
     setupPrize();
+    setupInfoLink();
     setupEventDate();
     buildTrimesters();
     buildCompetitions();
