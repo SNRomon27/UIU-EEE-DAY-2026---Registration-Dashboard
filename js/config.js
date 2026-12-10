@@ -8,7 +8,7 @@ window.DASHBOARD_CONFIG = {
    * See docs/SETUP.md. While this is empty the page shows clearly-labelled PREVIEW data.
    * Must be a script.google.com address: the page's security policy (index.html) blocks any other host.
    */
-  DATA_URL: '',
+  DATA_URL: 'https://script.google.com/macros/s/AKfycbwndn7DSJddcWOKqav0_JKrSss-NGwSwS8oA00d8sl9d-YCo5MTOrGmukRtYo-kuLBD/exec',
 
   /** How often the page re-checks the sheets while the tab is visible. */
   REFRESH_SECONDS: 30,

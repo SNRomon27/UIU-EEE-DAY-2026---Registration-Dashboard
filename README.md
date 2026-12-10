@@ -11,8 +11,10 @@ petrol and teal surfaces, gold event titles, orange/red energy accents.
 | By trimester | Column chart for 1st–12th trimester, with hover/keyboard tooltips and a table view |
 | By competition | Rob Kicks (Soccer Bot) · Line Follower Robot (Line Following Race) · Nano Bot Warzone (Nano Battlebot) · VLSI Champs (VLSI Design) · MATLAB: Simulate & Innovate · Circuit Master (Circuit Solving) · Frame & Focus (Mobile Photography) — teams or participants |
 
-> **Status:** the site is complete and tested, but shows clearly-labelled **preview data** until you connect your
-> Google Sheets. Follow **[docs/SETUP.md](docs/SETUP.md)** (~20 min). How the sheets stay private: **[docs/SECURITY.md](docs/SECURITY.md)**.
+> **Status:** connected. `DATA_URL` in `js/config.js` points at the Apps Script web app, which publishes the total
+> registrations from the *Final Registration* tab (cell I8). Competition and trimester numbers show *Not reported yet*
+> until their sheets are added to the script (see **[docs/SETUP.md](docs/SETUP.md)**). Add `?demo` to the page URL to see
+> sample numbers. How the sheets stay private: **[docs/SECURITY.md](docs/SECURITY.md)**.
 
 ## How it works
 
