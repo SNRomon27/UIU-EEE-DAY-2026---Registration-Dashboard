@@ -50,7 +50,7 @@ docs/SECURITY.md        why the sheets stay private, options compared, organiser
 
 ```bash
 npm run serve        # then open http://localhost:8080  (add ?demo to force preview data)
-npm test             # 20 tests; no dependencies to install (tested on Node 22)
+npm test             # 25 tests; no dependencies to install (tested on Node 22)
 ```
 
 ## Customising

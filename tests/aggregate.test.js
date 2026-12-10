@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 // Code.gs is plain JS; load it as a CommonJS module the way the tests expect.
 const gs = require(path.join(root, 'apps-script', 'Code.gs'));
-const { parseTrimester, findColumns, buildStats, toPublicPayload, COMPETITION_IDS } = gs;
+const { parseTrimester, findColumns, buildStats, toPublicPayload, parseTotalCell, COMPETITION_IDS } = gs;
 
 const sheet = (name, rows) => ({ name, rows });
 const reader = (map) => (source) => map[source.name];
@@ -65,13 +65,20 @@ test('one sheet per competition: counts teams and every member by trimester', ()
   assert.equal(s.trimesters[4], 1); // 5th
   assert.equal(s.trimesters[11], 2); // 12th
   assert.equal(s.trimesters.reduce((a, b) => a + b, 0), 7);
-  assert.equal(s.competitions.vlsi, 0); // untouched competitions are present as 0
+  assert.equal(s.competitions.vlsi, null); // no connected source: "not reported yet", never a misleading 0
 });
 
-test('every competition id is always present in the output', () => {
+test('every competition id is always present; unconnected ones are null, not 0', () => {
   const s = buildStats([], () => []);
   assert.deepEqual(Object.keys(s.competitions).sort(), [...COMPETITION_IDS].sort());
+  assert.ok(Object.values(s.competitions).every((v) => v === null));
   assert.equal(s.total, 0);
+  assert.equal(s.trimesters, null); // no trimester column connected
+});
+
+test('a connected sheet with no rows yet reports a true 0', () => {
+  const s = buildStats([{ name: 'm', competition: 'matlab', trimesterColumns: ['trimester'] }], () => [['Name', 'Trimester']]);
+  assert.equal(s.competitions.matlab, 0);
   assert.deepEqual(s.trimesters, new Array(12).fill(0));
 });
 
@@ -163,15 +170,21 @@ test('competition ids in js/config.js match apps-script/Code.gs', () => {
 // ---------------------------------------------------------------------------
 // Web-app entry point (doGet), run against mocks of the Apps Script services.
 // ---------------------------------------------------------------------------
-function loadScript({ rows, cacheStore = {}, lockOk = true }) {
-  const calls = { opens: 0, puts: [], released: 0, logs: [] };
+function loadScript({ rows, cells = {}, cacheStore = {}, lockOk = true }) {
+  const calls = { opens: 0, puts: [], released: 0, logs: [], ranges: [], dataRanges: 0 };
+  // `cells` maps "Tab!A1" -> value, for the TOTAL_CELL.
+  const sheetFor = (tab) => ({
+    getDataRange: () => { calls.dataRanges++; return { getValues: () => rows }; },
+    getRange: (a) => { calls.ranges.push(tab + '!' + a); return { getValue: () => cells[tab + '!' + a] }; }
+  });
+  const hasTab = (tab) => Object.keys(cells).some((k) => k.startsWith(tab + '!'));
   const sandbox = {
     console: { error: (m) => calls.logs.push(String(m)), warn: () => {}, log: () => {} },
     CacheService: { getScriptCache: () => ({ get: (k) => cacheStore[k] || null, put: (k, v, ttl) => { cacheStore[k] = v; calls.puts.push([k, ttl]); } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => lockOk, releaseLock: () => { calls.released++; } }) },
     ContentService: { MimeType: { JSON: 'JSON' }, createTextOutput: (t) => ({ text: t, setMimeType(m) { this.mime = m; return this; } }) },
     SpreadsheetApp: {
-      openById: (id) => { calls.opens++; if (id === 'BOOM') throw new Error('No access to BOOM'); return { getSheets: () => [{ getDataRange: () => ({ getValues: () => rows }) }], getSheetByName: () => null }; }
+      openById: (id) => { calls.opens++; if (id === 'BOOM') throw new Error('No access to BOOM'); return { getSheets: () => [sheetFor('(first tab)')], getSheetByName: (n) => (hasTab(n) ? sheetFor(n) : null) }; }
     }
   };
   vm.createContext(sandbox);
@@ -209,11 +222,69 @@ test('doGet hides internal errors from the public and does not cache failures', 
   assert.equal(calls.released, 1);
 });
 
-test('doGet refuses to run with the placeholder spreadsheet ID', () => {
+test('doGet refuses to run when nothing is connected (placeholder IDs everywhere)', () => {
   const { sandbox, calls } = loadScript({ rows: [] });
   sandbox.CONFIG.SOURCES[0].spreadsheetId = 'PASTE_SPREADSHEET_ID_HERE';
   assert.equal(JSON.parse(sandbox.doGet().text).ok, false);
   assert.equal(calls.opens, 0);
+});
+
+test('TOTAL_CELL alone: the total comes from that one cell; nothing else is read', () => {
+  const { sandbox, calls } = loadScript({ rows: [['Secret Person', 'secret@example.com']], cells: { 'Final Registration!I8': 216 } });
+  sandbox.CONFIG.SOURCES = [{ name: 'm', spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE', competition: 'matlab', trimesterColumns: ['trimester'] }];
+  sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET_WITH_TOTAL', sheetName: 'Final Registration', cell: 'I8' };
+  const out = sandbox.doGet();
+  const body = JSON.parse(out.text);
+  assert.equal(body.ok, true);
+  assert.equal(body.total, 216);
+  assert.equal(body.trimesters, null);
+  assert.ok(Object.values(body.competitions).every((v) => v === null), 'unconnected competitions are null');
+  assert.deepEqual(calls.ranges, ['Final Registration!I8']);
+  assert.equal(calls.dataRanges, 0, 'no whole-sheet read');
+  assert.ok(!/secret/i.test(out.text));
+});
+
+test('TOTAL_CELL overrides the summed total; connected competitions still count', () => {
+  const rows = [['Name', 'Trimester'], ['a', '4'], ['b', '5']];
+  const { sandbox } = loadScript({ rows, cells: { 'Final Registration!I8': '1,204' } });
+  sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET_WITH_TOTAL', sheetName: 'Final Registration', cell: ' I8 ' };
+  const body = JSON.parse(sandbox.doGet().text);
+  assert.equal(body.total, 1204);
+  assert.equal(body.competitions.matlab, 2);
+  assert.equal(body.competitions.vlsi, null);
+  assert.equal(body.trimesters[3], 1);
+});
+
+test('a TOTAL_CELL that is not a count fails loudly without echoing the cell', () => {
+  const { sandbox, calls } = loadScript({ rows: [], cells: { 'Final Registration!I8': 'Secret Person' } });
+  sandbox.CONFIG.SOURCES = [];
+  sandbox.CONFIG.TOTAL_CELL = { spreadsheetId: 'SHEET_WITH_TOTAL', sheetName: 'Final Registration', cell: 'I8' };
+  assert.deepEqual(JSON.parse(sandbox.doGet().text), { ok: false, error: 'unavailable' });
+  assert.ok(calls.logs.some((l) => /I8 does not contain a whole number/.test(l)), calls.logs.join('\n'));
+  assert.ok(!calls.logs.some((l) => /secret/i.test(l)), 'cell content is never logged');
+  assert.equal(calls.puts.length, 0);
+
+  sandbox.CONFIG.TOTAL_CELL.sheetName = 'Wrong tab';
+  sandbox.doGet();
+  assert.ok(calls.logs.some((l) => /Wrong tab'!I8: no tab with that name/.test(l)));
+  sandbox.CONFIG.TOTAL_CELL.cell = 'I8:I20';
+  sandbox.doGet();
+  assert.ok(calls.logs.some((l) => /must be one cell address/.test(l)));
+});
+
+test('parseTotalCell accepts whole-number counts only', () => {
+  assert.equal(parseTotalCell(216), 216);
+  assert.equal(parseTotalCell(0), 0);
+  assert.equal(parseTotalCell(' 87 '), 87);
+  assert.equal(parseTotalCell('1,234'), 1234);
+  assert.throws(() => parseTotalCell(''), /is empty/);
+  assert.throws(() => parseTotalCell(null), /is empty/);
+  for (const bad of [12.5, -3, NaN, 'Secret Person', '12 teams', new Date(), true]) {
+    assert.throws(() => parseTotalCell(bad), (e) => /whole number/.test(e.message) && !/secret|teams/i.test(e.message), String(bad));
+  }
+  // a phone number or student ID in the wrong cell is refused, not published
+  assert.throws(() => parseTotalCell(1712345678), /above 100000/);
+  assert.throws(() => parseTotalCell('011221001'), /above 100000/);
 });
 
 test('doGet still works if the lock times out (does not release a lock it never held)', () => {
@@ -222,10 +293,10 @@ test('doGet still works if the lock times out (does not release a lock it never 
   assert.equal(calls.released, 0);
 });
 
-test('toPublicPayload is an allowlist: only whole-number counts can leave the script', () => {
+test('toPublicPayload is an allowlist: only whole-number counts (or null) can leave the script', () => {
   const leaky = {
     ok: true,
-    total: 999, // ignored: total is recomputed from the competition counts
+    total: 999, // e.g. from TOTAL_CELL: kept
     trimesters: [1, 2.9, -4, 'Secret Person', null, 6, 7, 8, 9, 10, 11, 12, 13 /* 13th entry dropped */],
     competitions: { matlab: 3, vlsi: '017XXXXXXXX', 'soccer-bot': NaN, chess: 50 },
     rows: [['Secret Person', 'secret@example.com']],
@@ -237,8 +308,15 @@ test('toPublicPayload is an allowlist: only whole-number counts can leave the sc
   assert.deepEqual(Object.keys(out).sort(), ['competitions', 'ok', 'total', 'trimesters', 'updatedAt', 'version']);
   assert.deepEqual(Object.keys(out.competitions).sort(), [...COMPETITION_IDS].sort());
   assert.deepEqual(out.trimesters, [1, 2, 0, 0, 0, 6, 7, 8, 9, 10, 11, 12]);
-  assert.equal(out.competitions.vlsi, 0);
-  assert.equal(out.competitions['soccer-bot'], 0);
-  assert.equal(out.total, 3);
+  assert.equal(out.competitions.vlsi, null);
+  assert.equal(out.competitions['soccer-bot'], null);
+  assert.equal(out.competitions['line-following'], null);
+  assert.equal(out.total, 999);
   assert.equal(out.updatedAt, '2026-12-08T12:00:00.000Z');
+
+  // A non-count or absurd total falls back to the sum of the reported competitions.
+  assert.equal(toPublicPayload({ total: 'Secret', competitions: { matlab: 3, vlsi: 4 } }).total, 7);
+  assert.equal(toPublicPayload({ total: 1712345678, competitions: { matlab: 3 } }).total, 3);
+  // Trimesters that are not a list are "not reported" (null), not invented zeros.
+  assert.equal(toPublicPayload({ trimesters: 'Secret' }).trimesters, null);
 });

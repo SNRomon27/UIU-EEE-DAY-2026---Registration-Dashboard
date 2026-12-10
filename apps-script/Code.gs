@@ -8,9 +8,9 @@
  *
  * Output (GET /exec):
  *   { ok: true, version: 1, updatedAt: "<ISO time>",
- *     total: 123,                              // sum of all competition counts
- *     trimesters: [n1, n2, ... n12],           // students per trimester (1st..12th)
- *     competitions: { "soccer-bot": 12, ... } }// registrations (teams or people) per competition
+ *     total: 123,                              // TOTAL_CELL if set, else the sum of the competition counts
+ *     trimesters: [n1, n2, ... n12] | null,    // students per trimester (1st..12th); null = not connected yet
+ *     competitions: { "soccer-bot": 12, ... } }// teams or people per competition; null = not connected yet
  *
  * Setup: see docs/SETUP.md. Edit CONFIG below, run debugRun() once to authorise
  * and check the column matching, then deploy as a Web app
@@ -26,6 +26,21 @@ var CONFIG = {
   CACHE_SECONDS: 20,
 
   /**
+   * OPTIONAL - the headline "Total registrations" number on the website.
+   * Point it at ONE cell that holds the event's total (e.g. a COUNTA or SUM formula); only that
+   * cell is read. It must contain a whole number. Leave spreadsheetId as the placeholder to show
+   * the sum of the competition counts instead.
+   *   spreadsheetId  The long ID in the sheet URL: /spreadsheets/d/<ID>/edit
+   *   sheetName      The tab's name, exactly as written on the tab
+   *   cell           The cell's address, e.g. 'I8'
+   */
+  TOTAL_CELL: {
+    spreadsheetId: 'PASTE_SPREADSHEET_ID_HERE',
+    sheetName: 'Final Registration',
+    cell: 'I8'
+  },
+
+  /**
    * One entry per registration sheet (tab). Two layouts are supported:
    *
    *  A) One sheet per competition  ->  set `competition: '<id>'`
@@ -36,6 +51,8 @@ var CONFIG = {
    * Other fields (all header names are matched as case-insensitive regexes
    * against row 1 of the sheet):
    *   spreadsheetId    The long ID in the sheet URL: /spreadsheets/d/<ID>/edit
+   *                    Left as the placeholder, the source is "not connected yet": it is skipped and
+   *                    its competition shows "Not reported yet" on the website (not a misleading 0).
    *   sheetName        Tab name; leave '' for the first tab
    *   trimesterColumns Header regexes of the column(s) holding a trimester. A team form
    *                    with "Member 1 Trimester", "Member 2 Trimester"... is matched by
@@ -150,6 +167,8 @@ var COMPETITION_IDS = [
 
 var TRIMESTER_COUNT = 12;
 var CACHE_KEY = 'eee-day-stats-v1';
+/** A "total" above this is almost certainly the wrong cell (a phone number or student ID), so it is refused. */
+var MAX_TOTAL = 100000;
 
 /* ===================================================================== *
  *  2. WEB APP ENTRY POINT
@@ -184,14 +203,70 @@ function jsonOutput_(text) {
 }
 
 function computeStats_() {
-  var stats = buildStats(CONFIG.SOURCES, readSheetRows_, function (msg) {
-    console.warn(msg);
+  return toPublicPayload(collectStats_(function (msg) { console.warn(msg); }), new Date());
+}
+
+/** True once a real spreadsheet ID has replaced the placeholder. */
+function isConnected_(spreadsheetId) {
+  return typeof spreadsheetId === 'string' && spreadsheetId.trim() !== '' && !/^PASTE_/i.test(spreadsheetId.trim());
+}
+
+/**
+ * Reads every connected source (+ the TOTAL_CELL, if set). Sources still holding the placeholder ID
+ * are skipped and reported as "not connected yet" (null), never as 0.
+ */
+function collectStats_(warn, info) {
+  info = info || function () {};
+  var all = CONFIG.SOURCES || [];
+  var sources = all.filter(function (s) { return isConnected_(s.spreadsheetId); });
+  all.forEach(function (s) {
+    if (!isConnected_(s.spreadsheetId)) info('Source "' + s.name + '": not connected yet (spreadsheetId not set) - shown as "Not reported yet".');
   });
-  return toPublicPayload(stats, new Date());
+  var cell = CONFIG.TOTAL_CELL;
+  var useCell = !!(cell && isConnected_(cell.spreadsheetId));
+  if (!sources.length && !useCell) {
+    throw new Error('Nothing is connected yet: set TOTAL_CELL.spreadsheetId and/or the spreadsheetId of a source.');
+  }
+  var stats = buildStats(sources, readSheetRows_, warn, info);
+  if (useCell) {
+    stats.total = readTotalCell_(cell);
+    info('Total registrations read from ' + cellLabel_(cell) + ': ' + stats.total);
+  }
+  return stats;
+}
+
+function cellLabel_(cell) {
+  return "'" + (cell.sheetName || '(first tab)') + "'!" + String(cell.cell || '').trim();
+}
+
+/** Reads the single TOTAL_CELL and returns it as a whole number. */
+function readTotalCell_(cell) {
+  var where = 'TOTAL_CELL ' + cellLabel_(cell);
+  var address = String(cell.cell || '').trim();
+  if (!/^[A-Z]{1,3}[1-9][0-9]*$/i.test(address)) throw new Error(where + ': `cell` must be one cell address, like I8.');
+  var ss = SpreadsheetApp.openById(cell.spreadsheetId.trim());
+  var sheet = cell.sheetName ? ss.getSheetByName(cell.sheetName) : ss.getSheets()[0];
+  if (!sheet) throw new Error(where + ': no tab with that name.');
+  return parseTotalCell(sheet.getRange(address).getValue(), where);
+}
+
+/**
+ * The total cell's value -> a whole number from 0 to MAX_TOTAL. Anything else is an error whose
+ * message never repeats the cell's content (it could be personal data if the wrong cell is set).
+ */
+function parseTotalCell(value, where) {
+  where = where || 'TOTAL_CELL';
+  var n = null;
+  if (typeof value === 'number') n = value;
+  else if (typeof value === 'string' && /^\s*\d{1,3}(,?\d{3})*\s*$/.test(value)) n = parseInt(value.replace(/[\s,]/g, ''), 10);
+  if (value === '' || value === null || value === undefined) throw new Error(where + ' is empty.');
+  if (n === null || !isFinite(n) || n < 0 || n % 1 !== 0) throw new Error(where + ' does not contain a whole number.');
+  if (n > MAX_TOTAL) throw new Error(where + ' holds a number above ' + MAX_TOTAL + ' - is it the right cell?');
+  return n;
 }
 
 function readSheetRows_(source) {
-  if (!source.spreadsheetId || /^PASTE_/i.test(source.spreadsheetId)) {
+  if (!isConnected_(source.spreadsheetId)) {
     throw new Error('Source "' + source.name + '": spreadsheetId is not set.');
   }
   var ss = SpreadsheetApp.openById(source.spreadsheetId);
@@ -206,12 +281,12 @@ function readSheetRows_(source) {
  * which columns each source matched and the resulting totals, so you can verify the setup.
  */
 function debugRun() {
-  var stats = buildStats(CONFIG.SOURCES, readSheetRows_, function (msg) {
+  var stats = collectStats_(function (msg) {
     Logger.log('WARNING: ' + msg);
   }, function (msg) {
     Logger.log(msg);
   });
-  Logger.log(JSON.stringify(stats, null, 2));
+  Logger.log('The website will receive:\n' + JSON.stringify(toPublicPayload(stats, new Date()), null, 2));
 }
 
 /**
@@ -221,16 +296,19 @@ function debugRun() {
  */
 function toPublicPayload(stats, now) {
   stats = stats || {};
-  var competitions = {};
+  var competitions = {}, sum = 0;
   COMPETITION_IDS.forEach(function (id) {
-    competitions[id] = toCount_(stats.competitions && stats.competitions[id]);
+    var v = toCountOrNull_(stats.competitions && stats.competitions[id]); // null = not connected yet
+    competitions[id] = v;
+    if (v !== null) sum += v;
   });
-  var trimesters = [];
-  for (var i = 0; i < TRIMESTER_COUNT; i++) {
-    trimesters.push(toCount_(stats.trimesters && stats.trimesters[i]));
+  var trimesters = null; // null = no trimester column connected yet
+  if (Array.isArray(stats.trimesters)) {
+    trimesters = [];
+    for (var i = 0; i < TRIMESTER_COUNT; i++) trimesters.push(toCount_(stats.trimesters[i]));
   }
-  var total = 0;
-  COMPETITION_IDS.forEach(function (id) { total += competitions[id]; });
+  var total = toCountOrNull_(stats.total);
+  if (total === null || total > MAX_TOTAL) total = sum;
   return {
     ok: true,
     version: 1,
@@ -243,6 +321,10 @@ function toPublicPayload(stats, now) {
 
 function toCount_(v) {
   return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+}
+
+function toCountOrNull_(v) {
+  return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.floor(v) : null;
 }
 
 /* ===================================================================== *
@@ -321,6 +403,8 @@ function buildStats(sources, readRows, warn, info) {
   var trimesters = [];
   for (var t = 0; t < TRIMESTER_COUNT; t++) trimesters.push(0);
   var seenStudents = {}; // normalised student ID -> true, shared across all sources
+  var covered = {}; // competition id -> true once a connected source reports it
+  var anyTrimesterColumn = false;
 
   (sources || []).forEach(function (source) {
     var name = source.name || source.competition || 'unnamed source';
@@ -340,6 +424,9 @@ function buildStats(sources, readRows, warn, info) {
     if (!source.competition && !(matchers && source.competitionColumn)) {
       throw new Error('Source "' + name + '": set `competition`, or `competitionColumn` + `competitionMatchers`.');
     }
+    // A connected source reports its competition(s), even with no rows yet (a true 0).
+    if (source.competition) covered[source.competition] = true;
+    else matchers.forEach(function (m) { covered[m.id] = true; });
 
     var rows = readRows(source) || [];
     if (rows.length < 1) {
@@ -364,6 +451,7 @@ function buildStats(sources, readRows, warn, info) {
       else reqCol = rc[0];
     }
 
+    if (trimCols.length > 0) anyTrimesterColumn = true;
     if (trimCols.length === 0) warn('Source "' + name + '": no trimester column matched - trimester chart will miss these students.');
     if (idCols.length > 0 && !useIds) {
       warn('Source "' + name + '": ' + idCols.length + ' ID columns vs ' + trimCols.length + ' trimester columns - ID de-duplication is OFF for this source.');
@@ -412,10 +500,15 @@ function buildStats(sources, readRows, warn, info) {
       ']; ' + registrations + ' registrations, ' + students + ' students counted.');
   });
 
+  // Competitions no connected source reports are null ("not reported yet"), never a misleading 0;
+  // likewise the trimester chart when no source has a trimester column.
   var total = 0;
-  COMPETITION_IDS.forEach(function (id) { total += competitions[id]; });
+  COMPETITION_IDS.forEach(function (id) {
+    if (covered[id]) total += competitions[id];
+    else competitions[id] = null;
+  });
 
-  return { ok: true, version: 1, total: total, trimesters: trimesters, competitions: competitions };
+  return { ok: true, version: 1, total: total, trimesters: anyTrimesterColumn ? trimesters : null, competitions: competitions };
 }
 
 // Lets the unit tests `require` this file. Apps Script's V8 runtime has no `module`, so this is a no-op there.
@@ -426,6 +519,7 @@ if (typeof module !== 'undefined' && module.exports) {
     parseTrimester: parseTrimester,
     findColumns: findColumns,
     buildStats: buildStats,
+    parseTotalCell: parseTotalCell,
     toPublicPayload: toPublicPayload
   };
 }

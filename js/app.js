@@ -71,9 +71,14 @@
   }
 
   function validate(raw) {
-    if (!raw || raw.ok !== true || !Array.isArray(raw.trimesters) || raw.trimesters.length !== TRI_COUNT) return null;
-    var tri = raw.trimesters.map(toCount);
-    if (tri.some(function (v) { return v === null; })) return null;
+    if (!raw || raw.ok !== true) return null;
+    // trimesters: 12 counts, or null while no sheet with a trimester column is connected
+    var tri = null;
+    if (raw.trimesters !== null) {
+      if (!Array.isArray(raw.trimesters) || raw.trimesters.length !== TRI_COUNT) return null;
+      tri = raw.trimesters.map(toCount);
+      if (tri.some(function (v) { return v === null; })) return null;
+    }
 
     var comps = {}, sum = 0;
     CFG.COMPETITIONS.forEach(function (c) {
@@ -198,6 +203,8 @@
   }
 
   function renderTrimesters(vals) {
+    var missing = vals === null; // not connected yet: draw an empty chart labelled "not reported yet"
+    if (missing) vals = triCols.map(function () { return 0; });
     var max = Math.max.apply(null, vals.concat(1));
     var sum = vals.reduce(function (a, b) { return a + b; }, 0);
     var topIdx = -1, topVal = 0;
@@ -205,15 +212,18 @@
     vals.forEach(function (v, i) {
       var li = triCols[i];
       li.style.setProperty('--p', (v / max).toFixed(4));
-      li.querySelector('.tri__val').textContent = nf.format(v);
+      li.querySelector('.tri__val').textContent = missing ? '–' : nf.format(v);
       if (v === 0) li.setAttribute('data-zero', ''); else li.removeAttribute('data-zero');
+      if (missing) li.setAttribute('data-missing', ''); else li.removeAttribute('data-missing');
       li.dataset.v = String(v);
-      li.setAttribute('aria-label', ordinal(i + 1) + ' trimester: ' + nf.format(v) + ' ' + plural(v, 'student', 'students') +
-        ', ' + pct(v, sum) + ' of all students');
+      li.setAttribute('aria-label', missing ? ordinal(i + 1) + ' trimester: not reported yet'
+        : ordinal(i + 1) + ' trimester: ' + nf.format(v) + ' ' + plural(v, 'student', 'students') + ', ' + pct(v, sum) + ' of all students');
       if (v > topVal) { topVal = v; topIdx = i; }
     });
 
-    $('tri-sub').textContent = sum === 0
+    $('tri-sub').textContent = missing
+      ? 'Not reported yet: appears once the registration sheets are connected'
+      : sum === 0
       ? 'No registrations yet, 1st to 12th trimester'
       : nf.format(sum) + ' ' + plural(sum, 'student', 'students') + ' registered · most from the ' + ordinal(topIdx + 1) + ' trimester (' + nf.format(topVal) + ')';
 
@@ -221,7 +231,7 @@
     tbody.textContent = '';
     vals.forEach(function (v, i) {
       var tr = document.createElement('tr');
-      [ordinal(i + 1) + ' trimester', nf.format(v), pct(v, sum)].forEach(function (t, k) {
+      [ordinal(i + 1) + ' trimester', missing ? '–' : nf.format(v), missing ? '–' : pct(v, sum)].forEach(function (t, k) {
         var td = document.createElement('td');
         if (k > 0) td.className = 'num';
         td.textContent = t;
@@ -266,9 +276,12 @@
 
   function compLabel(c) { return c.title && c.title !== c.name ? c.title + ' (' + c.name + ')' : c.name; }
 
-  function renderCompetitions(counts, total, animate) {
+  function renderCompetitions(counts, animate) {
     var known = CFG.COMPETITIONS.map(function (c) { return counts[c.id]; }).filter(function (v) { return v !== null; });
     var max = known.length ? Math.max.apply(null, known) : 0;
+    // Shares are of the competition counts themselves, so they add up to 100% even when the headline
+    // total comes from a separate cell (TOTAL_CELL in the Apps Script) that may count differently.
+    var entries = known.reduce(function (a, b) { return a + b; }, 0);
     var leaders = known.filter(function (v) { return v === max; }).length;
 
     CFG.COMPETITIONS.forEach(function (c) {
@@ -284,7 +297,7 @@
       }
       el.unit.textContent = unitLabel(c.unit, v);
       el.fill.style.width = (max > 0 ? (v / max) * 100 : 0).toFixed(1) + '%';
-      el.share.textContent = total > 0 ? pct(v, total) + ' of all registrations' : 'No registrations yet';
+      el.share.textContent = entries > 0 ? pct(v, entries) + ' of all competition entries' : 'No registrations yet';
       el.meter.setAttribute('aria-label', compLabel(c) + ': ' + nf.format(v) + ' ' + unitLabel(c.unit, v) + ', compared with the most popular competition');
       el.tag.hidden = !(max > 0 && leaders === 1 && v === max);
     });
@@ -308,7 +321,7 @@
   }
 
   function renderAside(data) {
-    var students = data.trimesters.reduce(function (a, b) { return a + b; }, 0);
+    var students = data.trimesters ? data.trimesters.reduce(function (a, b) { return a + b; }, 0) : 0;
     $('stat-students').textContent = nf.format(students);
     $('stat-students-wrap').hidden = students === 0; // no trimester columns configured => don't show a misleading 0
     $('stat-comps').textContent = String(CFG.COMPETITIONS.length);
@@ -319,7 +332,7 @@
     renderTotal(data.total, previous, animate);
     renderAside(data);
     renderTrimesters(data.trimesters);
-    renderCompetitions(data.competitions, data.total, animate);
+    renderCompetitions(data.competitions, animate);
     state.data = data;
     document.body.dataset.state = 'ready';
   }
@@ -351,7 +364,8 @@
     var sum = triCols.reduce(function (a, c) { return a + Number(c.dataset.v || 0); }, 0);
     tip.textContent = '';
     var b = document.createElement('b'); b.textContent = ordinal(i + 1) + ' trimester';
-    var s = document.createElement('span'); s.textContent = nf.format(v) + ' ' + plural(v, 'student', 'students') + ' · ' + pct(v, sum);
+    var s = document.createElement('span');
+    s.textContent = li.hasAttribute('data-missing') ? 'Not reported yet' : nf.format(v) + ' ' + plural(v, 'student', 'students') + ' · ' + pct(v, sum);
     tip.appendChild(b); tip.appendChild(s);
 
     var bar = li.querySelector('.tri__bar').getBoundingClientRect();

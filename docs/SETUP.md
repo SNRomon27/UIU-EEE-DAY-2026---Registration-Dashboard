@@ -33,7 +33,13 @@ The Google account that will own the script needs at least **Viewer** access to 
 2. Replace the contents of `Code.gs` with [`apps-script/Code.gs`](../apps-script/Code.gs).
 3. *(Recommended)* Project Settings (⚙) → tick **Show "appsscript.json" manifest file** → replace its contents with
    [`apps-script/appsscript.json`](../apps-script/appsscript.json). It restricts the script to **read-only** spreadsheet access.
-4. Edit the `CONFIG.SOURCES` block at the top of `Code.gs`:
+4. **Total registrations (one cell).** In `CONFIG.TOTAL_CELL`, paste the ID of the spreadsheet that holds the
+   event's total, and check the tab name and cell. The template is set to tab **`Final Registration`**, cell **`I8`**.
+   Only that one cell is read. It must hold a whole number, such as a `COUNTA` or `SUM` formula.
+   You can connect just this first: the website then shows the total, and the competition and trimester sections
+   say *Not reported yet* until their sheets are connected.
+5. Edit the `CONFIG.SOURCES` block at the top of `Code.gs` (one entry per competition sheet; an entry left with
+   `PASTE_SPREADSHEET_ID_HERE` is simply skipped and shown as *Not reported yet*):
    - **One sheet per competition** (the default template): fill in `spreadsheetId` (and `sheetName` if needed) for each of the seven entries.
      Each entry is labelled with its official title — e.g. *Circuit Master (Circuit Solving)* uses the internal id `circuit-design`.
    - **One combined sheet** with a "Competition" column: delete the seven entries and use the commented *Layout B* example.
@@ -106,7 +112,8 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 
 ## Keeping the numbers honest — definitions
 
-- **Total registrations** = the sum of the seven competition counts: one per **team** (team competitions) or per **participant** (individual competitions). One person in two competitions adds two registrations.
+- **Total registrations** = the number in `TOTAL_CELL` (e.g. *Final Registration* → `I8`) when it is set. Otherwise it is the sum of the seven competition counts: one per **team** (team competitions) or per **participant** (individual competitions), so one person in two competitions adds two registrations.
+- **Share** on each competition card = that competition's count as a percentage of all competition counts shown, so the cards add up to 100% even if `TOTAL_CELL` counts differently.
 - **Students** (and the trimester chart) = every student named in the trimester column(s). If you configure `idColumns`, a student in several competitions is counted **once**; otherwise each appearance counts.
 - Rows that are completely blank are ignored; rows whose trimester isn't a number 1–12 still count as a registration but not in the trimester chart.
 - Whether a competition counts *teams* or *participants* is set per competition in `js/config.js` (`unit`). The defaults are a guess — **please confirm them.**
@@ -120,6 +127,7 @@ It's a static site with no build step. Use build command `mkdir _site && cp -r i
 | Page still shows *Preview data* | `DATA_URL` in `js/config.js` is empty, or the page URL has `?demo` |
 | Red/amber *Can't load the latest numbers* | The `/exec` URL is wrong, the deployment isn't **Anyone**, or the script errored — open the URL directly; `{"ok":false}` means check **Executions** in Apps Script |
 | Browser console shows a CORS error | Deployment access isn't **Anyone**, or you're using the `/dev` URL instead of `/exec` |
-| A competition shows `—` | The script's response lacks that id — compare ids in `Code.gs` and `js/config.js` (`npm test` checks this) |
+| A competition shows `—` / *Not reported yet* | Its sheet isn't connected yet (`spreadsheetId` still `PASTE_…`), or the ids in `Code.gs` and `js/config.js` differ (`npm test` checks this) |
+| Script returns `{"ok":false}` after setting `TOTAL_CELL` | Run `debugRun`: it says if the tab name is wrong, the cell is empty or not a whole number, or the number is implausibly large (wrong cell) |
 | Trimester chart is all zeros | No trimester header matched — run `debugRun` and read the warnings |
 | New registrations appear after ~1 minute | Normal: the script caches for 20 s and the page polls every 30 s (`CACHE_SECONDS`, `REFRESH_SECONDS`) |
