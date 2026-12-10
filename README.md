@@ -20,7 +20,7 @@ petrol and teal surfaces, gold event titles, orange/red energy accents.
 
 ```
 Google Sheets (private)          Google Apps Script (yours)              Static website
-┌────────────────────┐  read-only ┌───────────────────────────┐   JSON    ┌──────────────────┐
+┌────────────────────┐    reads   ┌───────────────────────────┐   JSON    ┌──────────────────┐
 │ registration rows  │ ─────────▶ │ apps-script/Code.gs       │ ────────▶ │ index.html       │
 │ names, IDs, phones │            │ counts rows → totals only │  counts   │ js/app.js polls  │
 └────────────────────┘            └───────────────────────────┘   only    │ every 30 s       │

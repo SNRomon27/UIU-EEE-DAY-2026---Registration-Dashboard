@@ -38,3 +38,14 @@ test('INFO_URL is empty or an https link', () => {
   if (url === '') return;
   assert.equal(new URL(url).protocol, 'https:', 'INFO_URL must start with https://');
 });
+
+test('the Apps Script asks for spreadsheet access only, and its code only reads', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'apps-script', 'appsscript.json'), 'utf8'));
+  // SpreadsheetApp.openById needs the full "spreadsheets" scope; "spreadsheets.readonly" makes it fail.
+  assert.deepEqual(manifest.oauthScopes, ['https://www.googleapis.com/auth/spreadsheets']);
+  assert.equal(manifest.webapp.executeAs, 'USER_DEPLOYING');
+  assert.equal(manifest.webapp.access, 'ANYONE_ANONYMOUS');
+  const code = fs.readFileSync(path.join(root, 'apps-script', 'Code.gs'), 'utf8');
+  const writes = /\.(setValues?|setFormulas?|appendRow|insert\w*|delete\w*|clear\w*|copyTo|moveTo|setName)\s*\(|MailApp|GmailApp|UrlFetchApp|DriveApp|PropertiesService|ScriptApp\.newTrigger/;
+  assert.ok(!writes.test(code), 'Code.gs must never write, send email, fetch URLs or create triggers: ' + (code.match(writes) || [])[0]);
+});

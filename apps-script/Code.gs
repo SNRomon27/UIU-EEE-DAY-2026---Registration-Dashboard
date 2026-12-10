@@ -277,7 +277,7 @@ function readSheetRows_(source) {
 
 /**
  * Run this from the Apps Script editor (select debugRun -> Run). The first run asks you
- * to authorise read-only access to your spreadsheets. It logs - without any personal data -
+ * to authorise spreadsheet access (the script only ever reads). It logs - without any personal data -
  * which columns each source matched and the resulting totals, so you can verify the setup.
  */
 function debugRun() {

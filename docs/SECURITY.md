@@ -25,12 +25,13 @@ leaks, tampering or deletion of registrations.
 ```
 Google Sheets (private)            Google Apps Script web app                 Public website
 shared with nobody new  ──read──▶  runs as the sheet owner      ──JSON──▶     (GitHub Pages etc.)
-names, IDs, phones                 scope: spreadsheets.readonly   counts      polls every 30 s
+names, IDs, phones                 only reads, never writes       counts      polls every 30 s
                                    counts rows, discards them     only        never sees a row
 ```
 
 1. **The sheets stay private.** Only the Google account that owns the script needs Viewer access.
-2. **Apps Script reads them server-side** (`apps-script/Code.gs`) with *read-only* permission, counts rows, and throws the rows away.
+2. **Apps Script reads them server-side** (`apps-script/Code.gs`), counts rows, and throws the rows away. The code has no call that
+   could write to a sheet, send email or reach another website (`npm test` checks this).
 3. **An allowlist builds the response.** `toPublicPayload()` rebuilds the output field by field from whole numbers —
    `total`, 12 trimester counts, 7 competition counts, a timestamp. Even a future code change cannot add a text field
    to it; a unit test feeds it deliberately leaky input to prove this.
@@ -70,7 +71,7 @@ names, IDs, phones                 scope: spreadsheets.readonly   counts      po
 - [ ] Created as a **standalone** project at script.google.com, *not* via Extensions → Apps Script inside a sheet.
       (A script bound to a sheet can be edited by every editor of that sheet — and whoever can edit the script can change what it publishes.)
 - [ ] The script project is shared with **no one** (or only the person who maintains it).
-- [ ] The manifest restricts it to `spreadsheets.readonly`.
+- [ ] The manifest limits it to the one spreadsheet permission: no email, Drive or other access.
 - [ ] Deployed with **Execute as: Me** and **Who has access: Anyone**; you opened the `/exec` URL and saw only numbers.
 - [ ] Real spreadsheet IDs live only in the Apps Script editor — the repository copy keeps `PASTE_SPREADSHEET_ID_HERE`.
 

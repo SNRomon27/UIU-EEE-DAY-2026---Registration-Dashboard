@@ -32,7 +32,9 @@ The Google account that will own the script needs at least **Viewer** access to 
    to a sheet can be edited by every editor of that sheet, and whoever edits the script controls what it publishes.
 2. Replace the contents of `Code.gs` with [`apps-script/Code.gs`](../apps-script/Code.gs).
 3. *(Recommended)* Project Settings (⚙) → tick **Show "appsscript.json" manifest file** → replace its contents with
-   [`apps-script/appsscript.json`](../apps-script/appsscript.json). It restricts the script to **read-only** spreadsheet access.
+   [`apps-script/appsscript.json`](../apps-script/appsscript.json). It limits the script to spreadsheet access only: no email, Drive or
+   other Google permissions. (Google asks to *see, edit, create and delete* spreadsheets because its spreadsheet service needs that
+   to open a sheet by ID; the script itself only reads.) Put this file **only** in the stats project, never in another script's project.
 4. **Total registrations (one cell).** In `CONFIG.TOTAL_CELL`, paste the ID of the spreadsheet that holds the
    event's total, and check the tab name and cell. The template is set to tab **`Final Registration`**, cell **`I8`**.
    Only that one cell is read. It must hold a whole number, such as a `COUNTA` or `SUM` formula.
@@ -50,7 +52,7 @@ The Google account that will own the script needs at least **Viewer** access to 
 
 ### 1.3 Check it before publishing
 
-1. Choose the function **`debugRun`** → **Run**. Approve the permission prompt (read-only access to your spreadsheets).
+1. Choose the function **`debugRun`** → **Run**. Approve the permission prompt (spreadsheet access; the script only reads).
 2. Open **Execution log**. For every source you'll see which headers matched and how many registrations/students were counted — headers and numbers only, never row data.
 3. Read any `WARNING:` lines (e.g. *no trimester column matched*) and fix the header patterns. Re-run until the numbers match the sheets.
 
