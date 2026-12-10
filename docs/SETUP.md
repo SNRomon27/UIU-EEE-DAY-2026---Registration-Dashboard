@@ -77,7 +77,7 @@ DATA_URL: 'https://script.google.com/macros/s/XXXXXXXX/exec',
 ```
 
 The URL is public by design (it only returns totals), so it is fine to commit.
-Reload the page: the amber *Preview data* banner disappears and the status pill turns green (**Live · updated just now**).
+Reload the page: the amber *Preview data* banner disappears and the real total appears.
 
 ## 2 · The poster
 

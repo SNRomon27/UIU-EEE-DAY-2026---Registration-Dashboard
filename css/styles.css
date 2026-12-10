@@ -143,22 +143,6 @@ h1, h2, h3, p { margin: 0; }
 .brand__text { font-family: var(--display); font-size: 20px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
 .brand__text b { font-weight: 800; color: #fff; }
 
-.pill {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 12px; border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.04);
-  font-size: 13px; color: var(--text-2); white-space: nowrap;
-}
-.pill__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: none; }
-.pill[data-state="live"] { color: var(--text); }
-.pill[data-state="live"] .pill__dot { background: var(--good); box-shadow: 0 0 0 0 rgba(10, 172, 35, 0.6); animation: ping 2.4s ease-out infinite; }
-.pill[data-state="stale"] { color: var(--text); border-color: rgba(251, 179, 21, 0.5); }
-.pill[data-state="stale"] .pill__dot { background: var(--warn); }
-.pill[data-state="demo"] { color: var(--text); border-color: rgba(252, 194, 58, 0.5); }
-.pill[data-state="demo"] .pill__dot { background: var(--gold); }
-@keyframes ping { 70% { box-shadow: 0 0 0 8px rgba(10, 172, 35, 0); } 100% { box-shadow: 0 0 0 0 rgba(10, 172, 35, 0); } }
-
 /* ---------- banners ---------- */
 .banner { background: rgba(252, 194, 58, 0.1); border-bottom: 1px solid rgba(252, 194, 58, 0.35); font-size: 14px; }
 .banner .wrap { padding: 10px 0; }
@@ -234,7 +218,6 @@ h1 {
   font-size: 15px; font-weight: 600; color: #0b1a0e; background: #53c556;
   padding: 3px 10px; border-radius: 999px; animation: pop 0.4s ease-out;
 }
-.total__sub { margin-top: 6px; color: var(--text-2); font-size: 15px; }
 .total__aside { display: flex; gap: 28px; margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .total__aside > div { margin-top: 14px; }
 .total__aside dt { font-family: var(--display); font-size: 14px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); }
@@ -407,10 +390,8 @@ body[data-state="loading"] .comp__count b { opacity: 0.35; }
 @media (max-width: 640px) {
   :root { --plot-h: 200px; }
   .brand__text { font-size: 17px; }
-  .pill { font-size: 12px; padding: 5px 10px; }
   .brand__logo { height: 40px; }
   .topbar__inner { min-height: 60px; }
-  .pill__more { display: none; } /* phones: "Live" instead of "Live · updated 12 s ago" */
   .poster__frame { padding: 3px; border-radius: 14px; }
   .poster img { border-radius: 11px; }
   .overview { grid-template-columns: 1fr; }
@@ -446,7 +427,6 @@ body[data-state="loading"] .comp__count b { opacity: 0.35; }
 @media (max-width: 340px) {
   .brand { gap: 6px; }
   .brand__logo { height: 30px; }
-  .pill { padding: 5px 8px; gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

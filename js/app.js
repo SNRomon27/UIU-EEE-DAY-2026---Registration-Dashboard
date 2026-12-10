@@ -40,14 +40,6 @@
   }
   function plural(n, one, many) { return n === 1 ? one : many; }
   function unitLabel(unit, n) { return unit === 'teams' ? plural(n, 'team', 'teams') : plural(n, 'participant', 'participants'); }
-  function relTime(ms) {
-    var s = Math.max(0, Math.round(ms / 1000));
-    if (s < 5) return 'just now';
-    if (s < 60) return s + 's ago';
-    var m = Math.floor(s / 60);
-    if (m < 60) return m + ' min ago';
-    return Math.floor(m / 60) + ' h ago';
-  }
 
   var ICONS = {
     soccer: '<circle cx="12" cy="12" r="9"/><path d="M12 8.3l3.3 2.4-1.3 3.9h-4L8.7 10.7z"/><path d="M12 8.3V3.2M15.3 10.7l4.6-1.6M14 14.6l2.9 3.9M10 14.6l-2.9 3.9M8.7 10.7 4.1 9.1"/>',
@@ -337,17 +329,13 @@
     document.body.dataset.state = 'ready';
   }
 
-  /* --- status pill + error banner --- */
+  /* --- sync state + banners --- */
   function renderStatus() {
-    // t = short state (always shown); d = detail (hidden on phones, see .pill__more)
-    var pill = $('status'), main = $('status-main'), more = $('status-more'), s, t, d = '';
-    if (demoMode) { s = 'demo'; t = 'Preview'; d = ' data'; }
-    else if (!state.syncedAt) { s = state.failures ? 'stale' : 'loading'; t = state.failures ? 'Retrying' : 'Connecting'; d = state.failures ? ' · can’t connect yet' : '…'; }
-    else if (state.failures > 0) { s = 'stale'; t = 'Retrying'; d = ' · last update ' + relTime(Date.now() - state.syncedAt); }
-    else { s = 'live'; t = 'Live'; d = ' · updated ' + relTime(Date.now() - state.syncedAt); }
-    if (pill.dataset.state !== s) pill.dataset.state = s;
-    if (main.textContent !== t) main.textContent = t;
-    if (more.textContent !== d) more.textContent = d;
+    var s;
+    if (demoMode) s = 'demo';
+    else if (!state.syncedAt) s = state.failures ? 'stale' : 'loading';
+    else s = state.failures > 0 ? 'stale' : 'live';
+    document.body.dataset.sync = s; // no visible badge; kept as a hook for tests
 
     $('demo-banner').hidden = !demoMode;
     var showError = !demoMode && (state.failures >= 2 || (state.failures >= 1 && !state.data));
@@ -473,7 +461,7 @@
       var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (saved && Date.now() - saved.at < 24 * 3600 * 1000) {
         var data = validate(Object.assign({ ok: true }, saved.data));
-        if (data) { render(data, true); state.syncedAt = 0; } // shown instantly; pill stays "Connecting…" until verified
+        if (data) { render(data, true); state.syncedAt = 0; } // shown instantly; refreshed from the live source right after
       }
     } catch (e) { /* ignore corrupt cache */ }
   }
@@ -483,7 +471,6 @@
   /* ------------------------------------------------------------------ */
 
   function init() {
-    $('refresh-s').textContent = String(CFG.REFRESH_SECONDS);
     setupPoster();
     setupPrize();
     setupInfoLink();
@@ -495,7 +482,6 @@
 
     tickCountdown();
     setInterval(tickCountdown, 1000);
-    setInterval(renderStatus, 1000);
     renderStatus();
 
     restoreCached();

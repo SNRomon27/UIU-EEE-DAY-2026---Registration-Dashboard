@@ -30,7 +30,7 @@ Google Sheets (private)          Google Apps Script (yours)              Static 
 - **Privacy by design.** The sheets are never published. The script returns only counts — built by an allowlist that can carry nothing but whole numbers — so participants' personal information cannot reach the public page, not even in the browser's network tab.
 - **No backend to run, no build step, no third-party requests** (the font is self-hosted). Plain HTML/CSS/JS.
 - **Locked down.** A Content Security Policy lets the page load only its own files and fetch only from Google Apps Script, so injected third-party code is refused by the browser.
-- **Resilient.** If a refresh fails, the last numbers stay on screen and a status pill shows *Retrying*; polling pauses in background tabs and backs off on errors. The last good numbers are cached for an instant repeat visit.
+- **Resilient.** If a refresh fails, the last numbers stay on screen and a red banner says it is retrying; polling pauses in background tabs and backs off on errors. The last good numbers are cached for an instant repeat visit.
 
 ## Repository layout
 
