@@ -248,7 +248,7 @@
           '<p class="comp__share"></p>' +
         '</div>';
       li.querySelector('.comp__name').textContent = c.name;
-      li.querySelector('.comp__title').textContent = c.title || c.name;
+      setCompTitle(li, c);
       ul.appendChild(li);
       compEls[c.id] = {
         li: li,
@@ -260,6 +260,26 @@
         tag: li.querySelector('.comp__tag')
       };
     });
+  }
+
+  /** The segment's logo in place of the icon + title; the title stays as the logo's text alternative. */
+  function setCompTitle(li, c) {
+    var head = li.querySelector('.comp__head'), h3 = li.querySelector('.comp__title');
+    var title = c.title || c.name;
+    h3.textContent = title;
+    if (!c.logo) return;
+    var img = document.createElement('img');
+    img.className = 'comp__logo';
+    img.alt = title;
+    img.decoding = 'async';
+    img.addEventListener('error', function () { // missing file: back to icon + text title
+      head.classList.remove('comp__head--logo');
+      h3.textContent = title;
+    });
+    img.src = c.logo;
+    h3.textContent = '';
+    h3.appendChild(img);
+    head.classList.add('comp__head--logo');
   }
 
   function compLabel(c) { return c.title && c.title !== c.name ? c.title + ' (' + c.name + ')' : c.name; }

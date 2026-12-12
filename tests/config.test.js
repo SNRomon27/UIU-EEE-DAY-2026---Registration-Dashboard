@@ -49,3 +49,12 @@ test('the Apps Script asks for spreadsheet access only, and its code only reads'
   const writes = /\.(setValues?|setFormulas?|appendRow|insert\w*|delete\w*|clear\w*|copyTo|moveTo|setName)\s*\(|MailApp|GmailApp|UrlFetchApp|DriveApp|PropertiesService|ScriptApp\.newTrigger/;
   assert.ok(!writes.test(code), 'Code.gs must never write, send email, fetch URLs or create triggers: ' + (code.match(writes) || [])[0]);
 });
+
+test('every competition has a logo file that exists (served from this site only)', () => {
+  for (const c of CFG.COMPETITIONS) {
+    assert.match(c.logo, /^assets\/logos\/[\w.-]+\.(webp|png|svg)$/, `${c.id}: logo path`);
+    const file = path.join(root, c.logo);
+    assert.ok(fs.existsSync(file), `${c.id}: ${c.logo} not found`);
+    assert.ok(fs.statSync(file).size < 60 * 1024, `${c.id}: ${c.logo} is over 60 KB; resize it`);
+  }
+});

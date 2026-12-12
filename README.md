@@ -41,7 +41,7 @@ css/styles.css          design system taken from the poster (petrol/teal, gold t
 js/config.js            ← site settings: DATA_URL, event date, prize pool, competitions & official titles
 js/app.js               fetching, validation, polling, countdown, charts
 js/demo-data.js         made-up numbers for the labelled preview mode
-assets/                 poster (+ 1200 px copy for phones), fallback, event logo, self-hosted fonts
+assets/                 poster (+ 1200 px copy for phones), fallback, event logo, segment logos, self-hosted fonts
 apps-script/Code.gs     the stats endpoint (paste into script.google.com)
 tests/                  unit tests for the endpoint and config consistency
 .github/workflows/      runs the tests after every push
@@ -68,4 +68,4 @@ If you add or rename a competition, change its `id` in **both** `js/config.js` a
 
 Semantic landmarks, skip link, keyboard-focusable chart columns with the same tooltip as hover, a table view of the chart,
 WCAG AA contrast (lowest text ratio 4.98 : 1), `prefers-reduced-motion` respected, no horizontal scroll from 320 px to 1920 px.
-The site itself is about 139 KB (≈ 100 KB transferred with gzip); the poster adds 123 KB on phones and 284 KB on desktop.
+The site itself is about 139 KB (≈ 100 KB transferred with gzip), plus 133 KB for the seven segment logos; the poster adds 123 KB on phones and 284 KB on desktop.

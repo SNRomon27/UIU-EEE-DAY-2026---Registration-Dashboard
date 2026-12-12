@@ -40,14 +40,16 @@ window.DASHBOARD_CONFIG = {
    *   title  official event title, shown large in gold
    *   name   competition category, shown in the teal header band
    *   unit   what a count means: 'teams' or 'participants' (individual entries)
+   *   icon   small fallback icon, shown with the title only if the logo can't load
+   *   logo   the segment's logo (assets/logos/...), shown in place of the icon and title
    */
   COMPETITIONS: [
-    { id: 'soccer-bot', title: 'Rob Kicks', name: 'Soccer Bot Competition', unit: 'teams', icon: 'soccer' },
-    { id: 'line-following', title: 'Line Follower Robot', name: 'Line Following Race', unit: 'teams', icon: 'route' },
-    { id: 'nano-battlebot', title: 'Nano Bot Warzone', name: 'Nano Battlebot Competition', unit: 'teams', icon: 'bot' },
-    { id: 'vlsi', title: 'VLSI Champs', name: 'VLSI Design Competition', unit: 'teams', icon: 'chip' },
-    { id: 'matlab', title: 'MATLAB: Simulate & Innovate', name: 'MATLAB Competition', unit: 'teams', icon: 'matrix' },
-    { id: 'circuit-design', title: 'Circuit Master', name: 'Circuit Solving Competition', unit: 'participants', icon: 'circuit' },
-    { id: 'mobile-photography', title: 'Frame & Focus', name: 'Mobile Photography Competition', unit: 'participants', icon: 'phone' }
+    { id: 'soccer-bot', title: 'Rob Kicks', name: 'Soccer Bot Competition', unit: 'teams', icon: 'soccer', logo: 'assets/logos/rob-kicks.webp' },
+    { id: 'line-following', title: 'Line Follower Robot', name: 'Line Following Race', unit: 'teams', icon: 'route', logo: 'assets/logos/line-follower.webp' },
+    { id: 'nano-battlebot', title: 'Nano Bot Warzone', name: 'Nano Battlebot Competition', unit: 'teams', icon: 'bot', logo: 'assets/logos/nano-bot-warzone.webp' },
+    { id: 'vlsi', title: 'VLSI Champs', name: 'VLSI Design Competition', unit: 'teams', icon: 'chip', logo: 'assets/logos/vlsi-champs.webp' },
+    { id: 'matlab', title: 'MATLAB: Simulate & Innovate', name: 'MATLAB Competition', unit: 'teams', icon: 'matrix', logo: 'assets/logos/matlab.webp' },
+    { id: 'circuit-design', title: 'Circuit Master', name: 'Circuit Solving Competition', unit: 'participants', icon: 'circuit', logo: 'assets/logos/circuit-master.webp' },
+    { id: 'mobile-photography', title: 'Frame & Focus', name: 'Mobile Photography Competition', unit: 'participants', icon: 'phone', logo: 'assets/logos/frame-and-focus.webp' }
   ]
 };

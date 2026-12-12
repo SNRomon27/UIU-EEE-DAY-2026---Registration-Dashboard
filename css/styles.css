@@ -350,6 +350,10 @@ h2 {
   font-family: var(--display); font-size: clamp(21px, 2vw, 24px); font-weight: 800; line-height: 1.05;
   letter-spacing: 0.02em; text-transform: uppercase; color: var(--gold);
 }
+/* segment logo (replaces the icon + title; falls back to them if the image can't load) */
+.comp__head--logo .comp__icon { display: none; }
+.comp__head--logo .comp__title { min-width: 0; flex: 1; line-height: 0; }
+.comp__logo { display: block; height: 60px; width: auto; max-width: 100%; object-fit: contain; object-position: left center; }
 .comp__count { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
 .comp__count b { font-size: clamp(38px, 4.4vw, 50px); line-height: 1; font-weight: 700; letter-spacing: -0.01em; }
 .comp__count span { font-size: 15px; color: var(--text-2); }
@@ -408,6 +412,7 @@ body[data-state="loading"] .comp__count b { opacity: 0.35; }
   .comp__head { grid-area: head; min-height: 0; }
   .comp__icon { width: 40px; height: 40px; }
   .comp__title { font-size: 20px; }
+  .comp__logo { height: 46px; }
   .comp__count { grid-area: count; flex-direction: column; align-items: flex-end; gap: 0; margin: 0; }
   .comp__count b { font-size: 34px; }
   .comp__count span { font-size: 13.5px; }
