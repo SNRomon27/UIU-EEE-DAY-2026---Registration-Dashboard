@@ -63,6 +63,10 @@ post: upload a photo, type the name, batch and referral code, drag/zoom the phot
 PNG in either **portrait 1080 × 1350** (Instagram/Facebook feed size) or **square 1080 × 1080**. Everything is drawn on a canvas in the browser, so the photo
 is never uploaded anywhere. Artwork lives in `assets/ambassador/` (event logo, background, Dept. of EEE and UIU EEC logos).
 
+`ambassador/EEE-Day-2026-Ambassador-Card-Maker.html` is the same card maker as **one self-contained file** (fonts and
+artwork built in): double-click it to make a card offline, with no server or internet. After changing anything in
+`ambassador/` or `assets/ambassador/`, rebuild it with `python3 ambassador/build-standalone.py`.
+
 ## Customising
 
 Everything on the website side is in [`js/config.js`](js/config.js): refresh interval, event start/end, prize pool, and the
