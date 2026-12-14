@@ -425,7 +425,7 @@
   }
 
   function drawReferral(code, top) {
-    const text = (code || "").trim().toUpperCase() || "YOURCODE";
+    const text = (code || "").trim() || "yourcode";
     const w = 620;
     const h = 96;
     const x = (W - w) / 2;
