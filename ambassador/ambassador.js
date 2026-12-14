@@ -1,11 +1,21 @@
 /* UIU EEE Day 2026 — Batch Ambassador card maker.
- * Draws a 1080 × 1350 social-media card on a <canvas> and downloads it as PNG.
+ * Draws a 1080 × 1350 (portrait) or 1080 × 1080 (square) social-media card on a <canvas>
+ * and downloads it as PNG.
  * Runs entirely in the browser: the uploaded photo is never sent anywhere. */
 (() => {
   "use strict";
 
+  // The design is laid out in a 1080 × 1350 "content" space. For the square format that space is
+  // scaled to fit the height and widened by E on each side, so the background, circuits, waves and
+  // bars still reach the edges of the canvas.
   const W = 1080;
   const H = 1350;
+  const FORMATS = {
+    portrait: { w: 1080, h: 1350 },
+    square: { w: 1080, h: 1080 },
+  };
+  let scale = 1;
+  let E = 0;
   const DISPLAY = '"Saira Condensed", "Arial Narrow", sans-serif';
   const BODY = '"Space Grotesk", system-ui, sans-serif';
   const C = {
@@ -26,7 +36,16 @@
   const $ = (id) => document.getElementById(id);
   const canvas = $("card");
   const ctx = canvas.getContext("2d");
-  const inputs = { name: $("name"), batch: $("batch"), code: $("code"), zoom: $("zoom"), photo: $("photo") };
+  const inputs = {
+    name: $("name"),
+    batch: $("batch"),
+    code: $("code"),
+    zoom: $("zoom"),
+    photo: $("photo"),
+    get format() {
+      return document.querySelector('input[name="format"]:checked') || { value: "portrait" };
+    },
+  };
 
   const state = { photo: null, zoom: 1, ox: 0, oy: 0 };
   const art = {};
@@ -106,22 +125,22 @@
 
   function drawBackground() {
     ctx.fillStyle = C.deep;
-    ctx.fillRect(0, 0, W, H);
-    drawCover(art.bg, 0, 0, W, H);
+    ctx.fillRect(-E, 0, W + 2 * E, H);
+    drawCover(art.bg, -E, 0, W + 2 * E, H);
 
     // darken + teal glow behind the portrait
     ctx.fillStyle = "rgba(0, 18, 26, 0.35)";
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-E, 0, W + 2 * E, H);
     const glow = ctx.createRadialGradient(540, 760, 40, 540, 760, 640);
     glow.addColorStop(0, "rgba(28, 140, 150, 0.42)");
     glow.addColorStop(1, "rgba(28, 140, 150, 0)");
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-E, 0, W + 2 * E, H);
     const fade = ctx.createLinearGradient(0, 1000, 0, H);
     fade.addColorStop(0, "rgba(0, 20, 29, 0)");
     fade.addColorStop(1, "rgba(0, 12, 18, 0.9)");
     ctx.fillStyle = fade;
-    ctx.fillRect(0, 1000, W, H - 1000);
+    ctx.fillRect(-E, 1000, W + 2 * E, H - 1000);
   }
 
   // Thin PCB-style traces on both sides.
@@ -138,7 +157,7 @@
     ctx.lineJoin = "round";
     for (const side of [1, -1]) {
       for (const t of traces) {
-        const pts = t.map(([x, y]) => [side === 1 ? x : W - x, y]);
+        const pts = t.map(([x, y]) => [side === 1 ? x - E : W + E - x, y]);
         ctx.strokeStyle = "rgba(143, 216, 207, 0.28)";
         ctx.beginPath();
         pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
@@ -167,7 +186,7 @@
       { a: 22, f: 2.8, p: 4.4, y: 765, w: 1, al: 0.35 },
     ];
     for (const wv of waves) {
-      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      const grad = ctx.createLinearGradient(-E, 0, W + E, 0);
       grad.addColorStop(0, `rgba(249, 106, 41, 0)`);
       grad.addColorStop(0.18, `rgba(255, 140, 50, ${wv.al})`);
       grad.addColorStop(0.5, `rgba(255, 170, 70, ${wv.al})`);
@@ -178,11 +197,11 @@
       ctx.shadowColor = "rgba(255, 120, 40, 0.9)";
       ctx.shadowBlur = 12;
       ctx.beginPath();
-      for (let x = 0; x <= W; x += 6) {
-        const t = x / W;
+      for (let x = -E; x <= W + E; x += 6) {
+        const t = (x + E) / (W + 2 * E);
         const env = Math.sin(Math.PI * t); // taller in the middle
         const y = wv.y + Math.sin(t * Math.PI * 2 * wv.f * 2 + wv.p) * wv.a * (0.35 + env);
-        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        x > -E ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       }
       ctx.stroke();
     }
@@ -207,16 +226,16 @@
 
   function drawHeader() {
     // university band
-    const band = ctx.createLinearGradient(0, 0, W, 0);
+    const band = ctx.createLinearGradient(-E, 0, W + E, 0);
     band.addColorStop(0, "rgba(7, 90, 82, 0)");
     band.addColorStop(0.2, "rgba(7, 90, 82, 0.9)");
     band.addColorStop(0.8, "rgba(7, 90, 82, 0.9)");
     band.addColorStop(1, "rgba(7, 90, 82, 0)");
     ctx.fillStyle = band;
-    ctx.fillRect(0, 34, W, 44);
+    ctx.fillRect(-E, 34, W + 2 * E, 44);
     ctx.fillStyle = "rgba(143, 216, 207, 0.5)";
-    ctx.fillRect(140, 34, W - 280, 1.5);
-    ctx.fillRect(140, 76.5, W - 280, 1.5);
+    ctx.fillRect(140 - E, 34, W - 280 + 2 * E, 1.5);
+    ctx.fillRect(140 - E, 76.5, W - 280 + 2 * E, 1.5);
     ctx.fillStyle = C.white;
     ctx.font = `700 27px ${DISPLAY}`;
     ctx.textBaseline = "middle";
@@ -224,8 +243,8 @@
     ctx.textBaseline = "alphabetic";
 
     // corner slashes
-    drawStripes(40, 44, 4, 10, 24, 8, 10, C.orange);
-    drawStripes(W - 40 - 4 * 18 + 8, 44, 4, 10, 24, 8, 10, C.orange);
+    drawStripes(40 - E, 44, 4, 10, 24, 8, 10, C.orange);
+    drawStripes(W - 40 - 4 * 18 + 8 + E, 44, 4, 10, 24, 8, 10, C.orange);
 
     // event logo
     const lw = 548;
@@ -522,12 +541,12 @@
     }
 
     // bottom energy bar
-    const bar = ctx.createLinearGradient(0, 0, W, 0);
+    const bar = ctx.createLinearGradient(-E, 0, W + E, 0);
     bar.addColorStop(0, C.red);
     bar.addColorStop(0.5, C.orange);
     bar.addColorStop(1, C.red);
     ctx.fillStyle = bar;
-    ctx.fillRect(0, H - 8, W, 8);
+    ctx.fillRect(-E, H - 8 / scale, W + 2 * E, 8 / scale);
   }
 
   /* ---------- render ---------- */
@@ -538,7 +557,16 @@
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      ctx.clearRect(0, 0, W, H);
+      const f = FORMATS[inputs.format.value] || FORMATS.portrait;
+      if (canvas.width !== f.w || canvas.height !== f.h) {
+        canvas.width = f.w;
+        canvas.height = f.h;
+      }
+      scale = f.h / H;
+      E = (f.w / scale - W) / 2;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, f.w, f.h);
+      ctx.setTransform(scale, 0, 0, scale, E * scale, 0);
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
       drawBackground();
@@ -593,6 +621,7 @@
   });
 
   for (const el of [inputs.name, inputs.batch, inputs.code]) el.addEventListener("input", render);
+  for (const el of document.querySelectorAll('input[name="format"]')) el.addEventListener("change", render);
 
   let drag = null;
   canvas.addEventListener("pointerdown", (e) => {
@@ -603,7 +632,7 @@
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!drag) return;
-    const k = W / canvas.getBoundingClientRect().width;
+    const k = canvas.width / canvas.getBoundingClientRect().width / scale;
     state.ox = drag.ox + (e.clientX - drag.x) * k;
     state.oy = drag.oy + (e.clientY - drag.y) * k;
     clampOffset();
@@ -642,7 +671,8 @@
     canvas.toBlob((blob) => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `EEE-Day-2026-Batch-Ambassador-${slug}.png`;
+      const suffix = inputs.format.value === "square" ? "-square" : "";
+      a.download = `EEE-Day-2026-Batch-Ambassador-${slug}${suffix}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
