@@ -56,6 +56,13 @@ npm run serve        # then open http://localhost:8080  (add ?demo to force prev
 npm test             # 25 tests; no dependencies to install (tested on Node 22)
 ```
 
+## Batch Ambassador card maker
+
+`ambassador/` is a small page (`/ambassador/` on the live site) where each batch ambassador makes their own social-media
+post: upload a photo, type the name, batch and referral code, drag/zoom the photo into place and download a
+**1080 × 1350 PNG** (Instagram/Facebook portrait size). Everything is drawn on a canvas in the browser, so the photo
+is never uploaded anywhere. Artwork lives in `assets/ambassador/` (event logo, background, Dept. of EEE and UIU EEC logos).
+
 ## Customising
 
 Everything on the website side is in [`js/config.js`](js/config.js): refresh interval, event start/end, prize pool, and the

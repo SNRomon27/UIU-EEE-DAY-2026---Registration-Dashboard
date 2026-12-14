@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Everything runs in the browser: the photo never leaves this device. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>UIU EEE DAY 2026 || Batch Ambassador Card</title>
+  <meta name="description" content="Make your UIU EEE Day 2026 Batch Ambassador post: your photo, name and referral code, ready for social media.">
+  <meta name="theme-color" content="#002e3d">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="../assets/fonts/saira-condensed-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="ambassador.css">
+</head>
+<body>
+  <header class="top">
+    <a class="top__back" href="../">← Live dashboard</a>
+    <h1>Batch Ambassador <b>card maker</b></h1>
+    <p>Add your photo, name and referral code, then download a 1080 × 1350 PNG for Facebook, Instagram or LinkedIn. Your photo stays on this device.</p>
+  </header>
+
+  <main class="layout">
+    <form class="panel" id="form" autocomplete="off" novalidate>
+      <label class="field">
+        <span>Photo</span>
+        <input type="file" id="photo" accept="image/*">
+        <small>A clear, front-facing photo works best. Drag the photo in the preview to move it.</small>
+      </label>
+
+      <label class="field">
+        <span>Zoom</span>
+        <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+      </label>
+
+      <label class="field">
+        <span>Full name</span>
+        <input type="text" id="name" maxlength="40" placeholder="e.g. Anikq Noyshin Orthy" value="Your Name Here">
+      </label>
+
+      <label class="field">
+        <span>Batch / department <em>(optional)</em></span>
+        <input type="text" id="batch" maxlength="40" placeholder="e.g. EEE · 241 Batch" value="EEE · 241 Batch">
+      </label>
+
+      <label class="field">
+        <span>Referral code</span>
+        <input type="text" id="code" maxlength="16" placeholder="e.g. EEE26-ORTHY" value="EEE26-XXXX" spellcheck="false">
+      </label>
+
+      <div class="actions">
+        <button type="button" class="btn btn--primary" id="download">Download PNG</button>
+        <button type="button" class="btn" id="reset">Reset photo position</button>
+      </div>
+    </form>
+
+    <section class="preview" aria-label="Preview">
+      <canvas id="card" width="1080" height="1350" role="img" aria-label="Batch Ambassador card preview"></canvas>
+    </section>
+  </main>
+
+  <script src="ambassador.js"></script>
+</body>
+</html>
