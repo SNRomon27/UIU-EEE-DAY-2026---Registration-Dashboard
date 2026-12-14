@@ -495,9 +495,8 @@
     ctx.restore();
 
     const halves = [
-      // Dept. of EEE logo: no backing disc; a soft light halo keeps its navy laurel visible on the dark panel.
-      { cx: x + w / 4, label: "ORGANIZED BY", img: art.dept, size: 84, halo: true },
-      { cx: x + (w * 3) / 4, label: "SUPPORTED BY", img: art.eec, size: 76, halo: false },
+      { cx: x + w / 4, label: "ORGANIZED BY", img: art.dept, size: 84 },
+      { cx: x + (w * 3) / 4, label: "SUPPORTED BY", img: art.eec, size: 76 },
     ];
     for (const hf of halves) {
       ctx.font = `700 19px ${DISPLAY}`;
@@ -516,10 +515,7 @@
       const ih = hf.size;
       const iw = (hf.img.width / hf.img.height) * ih;
       ctx.save();
-      if (hf.halo) {
-        ctx.shadowColor = "rgba(214, 236, 242, 0.6)";
-        ctx.shadowBlur = 4;
-      }
+      ctx.imageSmoothingQuality = "high"; // crisp downscaling of the logos
       ctx.drawImage(hf.img, hf.cx - iw / 2, cy - ih / 2, iw, ih);
       ctx.restore();
     }
@@ -683,7 +679,7 @@
   Promise.all([
     loadImage("../assets/ambassador/background.jpg"),
     loadImage("../assets/ambassador/event-logo.webp"),
-    loadImage("../assets/ambassador/eee-dept-logo.webp"),
+    loadImage("../assets/ambassador/eee-dept-logo.png"),
     loadImage("../assets/ambassador/eec-logo.webp"),
     document.fonts.load(`800 60px ${DISPLAY}`),
     document.fonts.load(`700 60px ${DISPLAY}`),
