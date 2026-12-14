@@ -456,7 +456,7 @@
 
     // label pill on the top edge
     ctx.font = `800 24px ${DISPLAY}`;
-    const label = "MY REFERRAL CODE";
+    const label = "REFERRAL CODE";
     const lw = spacedWidth(label, 4) + 44;
     ctx.fillStyle = C.gold;
     slantPath((W - lw) / 2, y - 18, lw, 36, 10);
