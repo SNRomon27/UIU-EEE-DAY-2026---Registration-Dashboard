@@ -477,9 +477,9 @@
   }
 
   function drawFooter() {
-    const y = 1222;
-    const h = 88;
-    const w = 470;
+    const y = 1216;
+    const h = 104;
+    const w = 480;
     const x = (W - w) / 2;
 
     ctx.save();
@@ -495,8 +495,9 @@
     ctx.restore();
 
     const halves = [
-      { cx: x + w / 4, label: "ORGANIZED BY", img: art.dept, disc: true },
-      { cx: x + (w * 3) / 4, label: "SUPPORTED BY", img: art.eec, disc: false },
+      // Dept. of EEE logo: no backing disc; a soft light halo keeps its navy laurel visible on the dark panel.
+      { cx: x + w / 4, label: "ORGANIZED BY", img: art.dept, size: 84, halo: true },
+      { cx: x + (w * 3) / 4, label: "SUPPORTED BY", img: art.eec, size: 76, halo: false },
     ];
     for (const hf of halves) {
       ctx.font = `700 19px ${DISPLAY}`;
@@ -511,19 +512,16 @@
       spacedText(hf.label, hf.cx, y + 1, 2);
       ctx.textBaseline = "alphabetic";
 
-      const s = 62;
-      const cy = y + 50;
-      if (hf.disc) {
-        ctx.fillStyle = C.white;
-        ctx.beginPath();
-        ctx.arc(hf.cx, cy, s / 2 + 4, 0, Math.PI * 2);
-        ctx.fill();
-        const iw = s * 0.82;
-        const ih = (hf.img.height / hf.img.width) * iw;
-        ctx.drawImage(hf.img, hf.cx - iw / 2, cy - ih / 2 + 1, iw, ih);
-      } else {
-        ctx.drawImage(hf.img, hf.cx - s / 2, cy - s / 2, s, s);
+      const cy = y + 58;
+      const ih = hf.size;
+      const iw = (hf.img.width / hf.img.height) * ih;
+      ctx.save();
+      if (hf.halo) {
+        ctx.shadowColor = "rgba(214, 236, 242, 0.6)";
+        ctx.shadowBlur = 4;
       }
+      ctx.drawImage(hf.img, hf.cx - iw / 2, cy - ih / 2, iw, ih);
+      ctx.restore();
     }
 
     // side info: date and prize pool
@@ -534,10 +532,10 @@
     for (const sd of side) {
       ctx.fillStyle = C.tealHi;
       ctx.font = `700 20px ${DISPLAY}`;
-      spacedText(sd.top, sd.cx, y + 30, 3);
+      spacedText(sd.top, sd.cx, y + 38, 3);
       ctx.fillStyle = C.gold;
       ctx.font = `800 44px ${DISPLAY}`;
-      spacedText(sd.main, sd.cx, y + 74, 1);
+      spacedText(sd.main, sd.cx, y + 82, 1);
     }
 
     // bottom energy bar
