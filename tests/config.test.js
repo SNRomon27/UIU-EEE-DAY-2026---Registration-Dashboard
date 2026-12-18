@@ -58,3 +58,8 @@ test('every competition has a logo file that exists (served from this site only)
     assert.ok(fs.statSync(file).size < 60 * 1024, `${c.id}: ${c.logo} is over 60 KB; resize it`);
   }
 });
+
+test('COMPETITION_COUNT is a whole number from 1 to the number of competition cards', () => {
+  assert.ok(Number.isInteger(CFG.COMPETITION_COUNT), 'COMPETITION_COUNT must be a whole number, e.g. 6');
+  assert.ok(CFG.COMPETITION_COUNT >= 1 && CFG.COMPETITION_COUNT <= CFG.COMPETITIONS.length);
+});

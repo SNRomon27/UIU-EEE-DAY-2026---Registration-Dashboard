@@ -101,13 +101,19 @@
     if (img.complete && img.naturalWidth === 0) fallback();
   }
 
+  /** COMPETITION_COUNT from config.js (6), or the number of cards if it isn't set. */
+  function competitionCount() {
+    return CFG.COMPETITION_COUNT > 0 ? Math.floor(CFG.COMPETITION_COUNT) : CFG.COMPETITIONS.length;
+  }
+
   function setupPrize() {
     var text = String(CFG.PRIZE_POOL || '').trim();
     if (!text) { $('prize-card').hidden = true; return; }
     var m = text.match(/^([A-Za-z]{2,4}\.?|৳)\s*(.+)$/); // "BDT 55K" -> "BDT" + "55K"
     $('prize-cur').textContent = m ? m[1] : '';
     $('prize-amt').textContent = m ? m[2] : text;
-    $('prize-sub').textContent = 'Across ' + CFG.COMPETITIONS.length + ' competitions';
+    var n = competitionCount();
+    $('prize-sub').textContent = 'Across ' + n + (n === 1 ? ' competition' : ' competitions');
   }
 
   /** Button to the information site (rule books and forms). Only https:// links are used. */
@@ -328,7 +334,7 @@
   }
 
   function renderAside(data) {
-    $('stat-comps').textContent = String(CFG.COMPETITIONS.length);
+    $('stat-comps').textContent = String(competitionCount());
   }
 
   function render(data, animate) {

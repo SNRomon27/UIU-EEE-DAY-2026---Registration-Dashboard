@@ -24,6 +24,9 @@ window.DASHBOARD_CONFIG = {
   /** Shown in the overview next to the total. Leave '' to hide the prize card. */
   PRIZE_POOL: 'BDT 55K',
 
+  /** The number of competitions shown under the total and on the prize card ("Across 6 competitions"). */
+  COMPETITION_COUNT: 6,
+
   /** The information site (rule books and registration forms). Leave '' to hide its buttons. */
   INFO_URL: 'https://snromon27.github.io/UIU-EEE-DAY-2026---Informations/',
 
